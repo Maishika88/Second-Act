@@ -1,0 +1,12 @@
+id: sample-training
+title: Sample training program (test only)
+publisher: Test fixture
+url: https://example.org/training
+page_updated: not shown
+retrieved: 2026-11-07
+licence: Test fixture
+---
+## Bridge training for newcomers
+Internationally trained professionals can join bridging programs to get licensed in their profession. This sample sentence exists only to test search.
+## Skills training
+Laid-off workers can apply for funding for short-term skills training. This sample sentence exists only to test search.
