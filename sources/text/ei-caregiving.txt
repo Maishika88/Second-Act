@@ -1,0 +1,42 @@
+id: ei-caregiving
+title: EI caregiving benefits
+publisher: Government of Canada
+url: https://www.canada.ca/en/services/benefits/ei/caregiving.html
+page_updated: 2026-06-02
+retrieved: 2026-11-06
+licence: Canada.ca terms
+---
+## EI caregiving benefits
+Sometimes in life, you might need to take time away from work to provide care or support for a family member who is:
+critically ill
+critically injured
+in need of end-of-life care
+If this happens, Employment Insurance (EI) has a caregiver benefit available for you.
+As a caregiver, you don’t have to live with the person you care for or support. You don’t even have to be related, but you must be considered to be like a family member.
+The weeks of benefits can be shared by eligible caregivers, either at the same time or one after another.
+The EI program offers 3 types of caregiving benefits:
+Types of caregiving benefits
+Benefit name
+Maximum weeks payable
+Family caregiver benefit for children
+up to 35 weeks
+Family caregiver benefit for adults
+up to 15 weeks
+Compassionate care benefits
+up to 26 weeks
+## Family caregiver benefits for children
+If you're away from work to provide care or support for a critically ill or injured child under 18 .
+## Family caregiver benefits for adults
+If you're away from work to provide care or support to a critically ill or injured person 18 or older .
+## Compassionate care benefits
+If you're away from work to provide care or support to a person who requires end‑of‑life care, whether they're a child or an adult .
+## Definitions
+A caregiver is a family member or someone who is considered to be like family providing care or support to the person who is critically ill or injured or needing end-of-life care.
+Care is defined as participating in the care of a critically ill or injured person or someone needing end-of-life care.
+Support is defined as providing psychological or emotional support to a critically ill or injured person or someone needing end-of-life care.
+A critically ill or injured person is someone whose baseline state of health has changed significantly because of illness or injury. As a result, their life is at risk as a direct or indirect result of illness or injury and care or support is needed from at least 1 caregiver. Their condition must be certified by a medical doctor or nurse practitioner.
+If the person is already living with a chronic medical condition, caregivers aren't eligible for benefits unless the person’s health changes significantly because of a new and acute life-threatening event.
+End-of-life care is defined as providing care or support to a person who has a serious medical condition with a significant risk of death within 26 weeks (6 months).
+The person also requires the care or support of at least 1 caregiver. Their condition must be certified by a medical doctor or nurse practitioner.
+A family member includes immediate family as well as other relatives and individuals considered to be like family, whether or not related by marriage, common-law partnership, or any legal parent-child relationship.
+## Page details
