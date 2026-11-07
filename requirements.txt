@@ -1,2 +1,5 @@
 streamlit>=1.40
 anthropic>=0.40
+requests>=2.31
+beautifulsoup4>=4.12
+rank_bm25>=0.2.2
