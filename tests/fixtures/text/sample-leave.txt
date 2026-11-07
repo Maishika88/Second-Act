@@ -1,0 +1,14 @@
+id: sample-leave
+title: Sample leave guide (test only)
+publisher: Test fixture
+url: https://example.org/leave
+page_updated: 2026-01-01
+retrieved: 2026-11-07
+licence: Test fixture
+---
+## Sample leave guide (test only)
+SAMPLE TEXT FOR TESTS. Not a real source.
+## Parental leave
+An employee can take parental leave after the birth or adoption of a child. This sample sentence exists only to test search.
+## Returning to work
+After a leave ends, the employee returns to the same job or a comparable one. This sample sentence exists only to test search.
