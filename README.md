@@ -48,4 +48,4 @@ You need Python 3.11 or newer, Git, and a Claude API key from console.anthropic.
 
 - General information only, not legal, financial or immigration advice.
 - Every rights or resources answer will cite its official source and date.
-- No names, addresses or stored personal data; synthetic personas for testing.
+- Only a first name is asked for; no other identifying details are collected or stored. Synthetic personas for testing.
