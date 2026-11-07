@@ -1,0 +1,9 @@
+# App settings. Change values here instead of in the code.
+
+[model]
+name = "claude-sonnet-5-5"   # Claude model used for all replies
+max_tokens = 1024            # longest reply allowed
+temperature = 0.3            # lower = more consistent, higher = more varied
+
+[app]
+title = "Second Act"
