@@ -9,7 +9,7 @@ import csv
 import unittest
 from pathlib import Path
 
-from rag.search import SourceIndex, load_passages, split_passages, tokenize
+from rag.search import SourceIndex, expand_query, load_passages, split_passages, tokenize
 from scripts.fetch_sources import extract_main_text
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +38,9 @@ class ExtractTextTests(unittest.TestCase):
 
 class SearchTests(unittest.TestCase):
     def setUp(self):
-        self.index = SourceIndex(load_passages(FIXTURES / "text"))
+        # The sample corpus is tiny, so its scores are much lower than the real
+        # one's; a small cut-off still checks "no shared words = not covered".
+        self.index = SourceIndex(load_passages(FIXTURES / "text"), min_score=0.1)
 
     def test_passages_keep_heading_and_citation_details(self):
         p = next(p for p in self.index.passages if p.heading == "Parental leave")
@@ -66,6 +68,17 @@ class SearchTests(unittest.TestCase):
         passages = split_passages({"id": "x", "title": "X"}, body)
         self.assertGreater(len(passages), 1)
         self.assertTrue(all(p.heading == "Big section" for p in passages))
+
+    def test_glossary_adds_official_words_and_keeps_hers(self):
+        words = expand_query("How much does daycare cost?")
+        self.assertIn("daycare", words)
+        self.assertIn("child", words)
+        self.assertIn("care", words)
+
+    def test_menu_heading_becomes_page_title_and_page_details_are_dropped(self):
+        body = "## On this page Skip this page navigation\nOpening text.\n## Page details\nDate modified: 2026-01-01"
+        passages = split_passages({"id": "x", "title": "Real title"}, body)
+        self.assertEqual([p.heading for p in passages], ["Real title"])
 
     def test_stopwords_are_ignored(self):
         self.assertEqual(tokenize("How is the leave?"), ["leave"])

@@ -26,11 +26,21 @@ from pathlib import Path
 
 from rank_bm25 import BM25Okapi
 
+from rag.glossary import GLOSSARY
+
 ROOT = Path(__file__).resolve().parent.parent
 TEXT_DIR = ROOT / "sources" / "text"
 
 PASSAGE_WORDS = 150  # aim for passages of about this many words
-MIN_SCORE = 1.0  # below this, we treat the question as "not covered"
+# Below this score, search returns nothing and the app says "not covered".
+# Measured on tests/questions.csv: real answers scored 6.8 and up, unrelated
+# questions 3.6 to 11.5. 5.0 drops clearly unrelated questions without hiding
+# real answers. It is only a first filter: Claude's instructions are the main
+# guard against answering from passages that don't fit.
+MIN_SCORE = 5.0
+
+# Sections that are page furniture, not content.
+SKIP_HEADINGS = ("Page details",)
 
 # Very common words that say nothing about the topic.
 STOPWORDS = set(
@@ -60,6 +70,13 @@ class Passage:
 def tokenize(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9]+", text.lower())
     return [w for w in words if w not in STOPWORDS]
+
+
+def expand_query(question: str) -> list[str]:
+    """Her words plus the official words for them, from rag/glossary.py."""
+    words = tokenize(question)
+    extra = [GLOSSARY[w] for w in words if w in GLOSSARY]
+    return words + tokenize(" ".join(extra))
 
 
 def parse_source_file(content: str) -> tuple[dict, str]:
@@ -104,6 +121,12 @@ def split_passages(header: dict, body: str) -> list[Passage]:
         if line.startswith("## "):
             flush()
             heading = line[3:]
+            # ontario.ca pages put their opening text under an "On this page"
+            # menu heading; the page title describes that text better.
+            if heading.startswith("On this page"):
+                heading = header.get("title", "")
+            continue
+        if heading in SKIP_HEADINGS:
             continue
         chunk.append(line)
         if sum(len(c.split()) for c in chunk) >= PASSAGE_WORDS:
@@ -123,8 +146,9 @@ def load_passages(text_dir: Path = TEXT_DIR) -> list[Passage]:
 class SourceIndex:
     """All passages plus a BM25 index over them, built once and reused."""
 
-    def __init__(self, passages: list[Passage]):
+    def __init__(self, passages: list[Passage], min_score: float = MIN_SCORE):
         self.passages = passages
+        self.min_score = min_score
         # The heading is added to each passage's words, so a question about
         # "parental leave" also matches passages under that heading.
         corpus = [tokenize(p.heading + " " + p.text) for p in passages]
@@ -134,11 +158,11 @@ class SourceIndex:
         """Return up to k best passages, or an empty list if nothing fits well."""
         if not self.bm25:
             return []
-        scores = self.bm25.get_scores(tokenize(question))
+        scores = self.bm25.get_scores(expand_query(question))
         ranked = sorted(zip(scores, self.passages), key=lambda pair: pair[0], reverse=True)
         results = []
         for score, passage in ranked[:k]:
-            if score < MIN_SCORE:
+            if score < self.min_score:
                 break
             results.append(Passage(**{**passage.__dict__, "score": round(float(score), 2)}))
         return results
