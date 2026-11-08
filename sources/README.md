@@ -2,7 +2,7 @@
 
 The official Ontario and Canada pages that Second Act answers from.
 
-- `sources.csv` lists all 17 sources: id, title, publisher, link, the date the page says it was updated, licence, which situations it helps with, and notes.
+- `sources.csv` lists all 18 sources: id, title, publisher, link, the date the page says it was updated, licence, which situations it helps with, and notes.
 - `text/` holds each page's main text, saved word for word by `scripts/fetch_sources.py`. Each file starts with a short header (title, link, page date, the date we retrieved it), then `---`, then the text.
 
 ## Getting or refreshing the text
