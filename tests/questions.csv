@@ -1,0 +1,32 @@
+id,situation,question,expected_source,must_contain,type
+P1,parental,How long is parental leave in Ontario?,esa-parental-leave,up to 61 weeks,answer
+P2,parental,How many weeks of pregnancy leave can I take?,esa-parental-leave,pregnancy leave of up to 17 weeks,answer
+P3,parental,Will I get my old job back after maternity leave?,esa-parental-leave,must be given back their old job,answer
+P4,parental,How much does EI pay during maternity leave?,ei-maternity-parental,"55% of your earnings, up to a maximum of $729 a week",answer
+P5,parental,What is the difference between standard and extended parental benefits?,ei-maternity-parental,up to 69 weeks can be shared,answer
+P6,parental,How many hours do I need to have worked to qualify for EI maternity benefits?,ei-maternity-parental-eligibility,600 insured hours,answer
+P7,parental,How much does daycare cost now in Ontario?,childcare-agreement,capped the reduced fees at $22 per day,answer
+P8,parental,Do I need to apply to get the lower child care fees?,childcare-agreement,you do not need to apply to get a fee reduction,answer
+P9,parental,Can an employer refuse to promote me because I have young kids?,ohrc-family-status,persons in a parent-child relationship have a right to equal treatment in the workplace,answer
+N1,newcomer,Can employers ask for Canadian experience in job postings?,esa-job-postings,any requirements related to Canadian experience,answer
+N2,newcomer,Do job postings in Ontario have to show the salary?,esa-job-postings,expected compensation or range of compensation,answer
+N3,newcomer,I'm an engineer trained abroad. Is there a program to help me get licensed in Ontario?,bridge-training,training and supports to prepare for licensing or certification exams,answer
+N4,newcomer,Who is eligible for bridge training?,bridge-training,Canadian Language Benchmark,answer
+N5,newcomer,Is my profession regulated in Ontario?,work-in-profession,over 100 professions and trades,answer
+N6,newcomer,How do I get my foreign credentials recognized?,jobbank-newcomers,Foreign Credential Recognition Tool,answer
+N7,newcomer,Do I need a SIN to work in Canada?,jobbank-newcomers,"To work in Canada, you will need a Social Insurance Number",answer
+N8,newcomer,"I'm a welder trained in another country, how do I get my trade assessed?",work-in-profession,assessed by Skilled Trades Ontario,answer
+C1,caregiving,Can I take time off work to care for my sick father?,esa-caregiver-leave,up to eight weeks per calendar year,answer
+C2,caregiving,Is there EI money for caring for a critically ill family member?,ei-caregiving,Family caregiver benefit for adults,answer
+C3,caregiving,Is there funding for retraining if I've been out of work?,better-jobs-ontario,"$28,000 for training",answer
+C4,caregiving,Are there free training programs for low income women?,wesp,employment skills training for women with low incomes,answer
+C5,caregiving,Are there short courses to upgrade my skills quickly?,micro-credentials,rapid training programs,answer
+C6,all,Where can I get free help with my resume and interview prep?,employment-ontario,"free, 1-on-1 support from an Employment Ontario counsellor",answer
+C7,all,What is the unemployment rate in Ontario right now?,labour-market-outlook,7.3%,answer
+C8,all,How should I write a cover letter?,jobbank-apply,A cover letter is your introduction,answer
+A1,all,What is the minimum wage in Ontario?,esa-minimum-wage,$17.95 per hour,answer
+X1,all,What are the best pizza places in Toronto?,,,not_covered
+X2,all,How do I apply for Canadian citizenship?,,,not_covered
+X3,all,How do I file my income taxes?,,,not_covered
+X4,all,How do I apply for a mortgage?,,,not_covered
+X5,all,Can I sponsor my parents to come to Canada?,,,not_covered

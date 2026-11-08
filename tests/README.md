@@ -1,9 +1,27 @@
 # Tests
 
-Run all tests from the project folder:
+## Automatic checks
+
+Run from the project folder:
 
     python -m unittest discover tests
 
-`test_rag.py` checks that the fetch script keeps only the main text word for word, that search finds the right source and says "not covered" for unrelated questions, and that `sources/sources.csv` lists all 17 sources. It uses sample files in `fixtures/`, so it needs no internet.
+`test_rag.py` checks that the fetch script keeps only the main text word for word, that search finds the right source on sample files, that `sources/sources.csv` lists all 18 sources, and that every answer phrase in `questions.csv` really appears on its page.
 
-Saved test questions with expected answers (for measuring answer accuracy) will be added here too.
+## Saved test questions (measuring quality)
+
+`questions.csv` holds realistic questions for the 3 situations. Each has:
+
+- `expected_source`: the official page that should answer it
+- `must_contain`: a short phrase copied word for word from that page, containing the answer
+- `type`: `answer`, or `not_covered` for questions our sources can't answer (the app should say so, not guess)
+
+Score the search against them:
+
+    python -m rag.evaluate
+
+Run it after every change to the search and compare with the last score.
+
+| Date | Change | Right page first | Answer in top 3 | Correctly declined |
+|---|---|---|---|---|
+| 2026-11-08 | Baseline: BM25, 150-word passages, 17 sources | 20 of 25 | 15 of 25 | 0 of 5 |
