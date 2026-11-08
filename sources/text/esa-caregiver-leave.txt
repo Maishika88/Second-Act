@@ -3,7 +3,7 @@ title: ESA guide: Family caregiver leave
 publisher: Government of Ontario
 url: https://www.ontario.ca/document/your-guide-employment-standards-act-0/family-caregiver-leave
 page_updated: 2026-02-05
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Family caregiver leave

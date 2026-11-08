@@ -3,7 +3,7 @@ title: Ontario Bridge Training Program
 publisher: Government of Ontario
 url: https://www.ontario.ca/page/adult-learning-ontario-bridge-training-program
 page_updated: 2026-10-15
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Adult learning: Ontario Bridge Training Program

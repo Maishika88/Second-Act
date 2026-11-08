@@ -75,12 +75,27 @@ class SourceListTests(unittest.TestCase):
     def test_source_list_is_complete(self):
         with (ROOT / "sources" / "sources.csv").open(encoding="utf-8", newline="") as f:
             rows = list(csv.DictReader(f))
-        self.assertEqual(len(rows), 17)
+        self.assertEqual(len(rows), 18)
         ids = [r["id"] for r in rows]
         self.assertEqual(len(ids), len(set(ids)), "ids must be unique")
         for r in rows:
             self.assertTrue(r["url"].startswith("https://"), r["id"])
             self.assertTrue(r["title"] and r["publisher"] and r["licence"], r["id"])
+
+
+class TestQuestionTests(unittest.TestCase):
+    """Checks the saved test questions themselves, so a typo can't make a score wrong."""
+
+    def test_every_answer_phrase_is_really_on_its_page(self):
+        with (ROOT / "tests" / "questions.csv").open(encoding="utf-8", newline="") as f:
+            questions = list(csv.DictReader(f))
+        for q in questions:
+            if q["type"] != "answer":
+                continue
+            with self.subTest(id=q["id"]):
+                page = ROOT / "sources" / "text" / f"{q['expected_source']}.txt"
+                self.assertTrue(page.exists(), f"no saved text for {q['expected_source']}")
+                self.assertIn(q["must_contain"], page.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

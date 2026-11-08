@@ -1,0 +1,77 @@
+id: esa-minimum-wage
+title: ESA guide: Minimum wage
+publisher: Government of Ontario
+url: https://www.ontario.ca/document/your-guide-employment-standards-act-0/minimum-wage
+page_updated: 2026-09-28
+retrieved: 2026-11-08
+licence: Ontario Crown copyright
+---
+## Minimum wage
+## On this page Skip this page navigation
+Minimum wage is the lowest wage rate an employer can pay an employee. Most employees are eligible for minimum wage, whether they are full-time, part-time, casual employees, or are paid an hourly rate, commission, piece rate, flat rate or salary. Some employees have jobs that are exempt from the minimum wage provisions of the Employment Standards Act . See Industries and jobs with Employment Standards Act exemptions and/or special rules for information on these job categories.
+Compliance with the minimum wage requirements is determined on a pay period basis.
+Use the Employment Standards Self-Service Tool to check compliance with rules on minimum wage and other employment standards entitlements.
+## Minimum wage rates
+Effective October 1, 2026, minimum wage rates in Ontario have increased. This increase is tied to the Ontario Consumer Price Index for 2026.
+The general and specialized minimum wage rates are detailed in the chart below.
+Minimum wage rate
+Rates from October 1, 2026 to September 30, 2027
+Rates from October 1, 2025 to September 30, 2026
+Rates from October 1, 2024 to September 30, 2025
+Rates from October 1, 2023 to September 30, 2024
+General minimum wage
+$17.95 per hour
+$17.60 per hour
+$17.20 per hour
+$16.55 per hour
+Student minimum wage
+$16.90 per hour
+$16.60 per hour
+$16.20 per hour
+$15.60 per hour
+Hunting, fishing and wilderness guides minimum wage
+$89.75 Rate for working less than five consecutive hours in a day $179.50 Rate for working five or more hours in a day whether or not the hours are consecutive
+$88.05 Rate for working less than five consecutive hours in a day $176.15 Rate for working five or more hours in a day whether or not the hours are consecutive
+$86.00 Rate for working less than five consecutive hours in a day $172.05 Rate for working five or more hours in a day whether or not the hours are consecutive
+$82.85 Rate for working less than five consecutive hours in a day $165.75 Rate for working five or more hours in a day whether or not the hours are consecutive
+Homeworkers minimum wage
+$19.70 per hour
+$19.35 per hour
+$18.90 per hour
+$18.20 per hour
+General minimum wage
+This rate applies to most employees. Example for calculating general minimum wage: One week, Julia works 38 hours. She is paid on a weekly basis. The minimum wage applicable to Julia is $17.95 per hour. Since compliance with the minimum wage requirements is based on pay periods , Julia must be paid at least $682.10 (38 hours × $17.95 per hour = $682.10) in this work week (prior to deductions ). (Note that eating periods are not included when counting how many hours an employee works in a week).
+Student minimum wage
+This rate applies to students under the age of 18 who work 28 hours a week or less when school is in session or work during a school break or summer holidays (for example, Christmas break, March break, etc.).
+Hunting and fishing guides, wilderness guides minimum wage
+The minimum wage for hunting and fishing guides and for wilderness guides is based on blocks of time instead of by the hour. They are entitled to a minimum amount for working less than five consecutive hours in a day, and a different amount for working five hours or more in a day--whether or not the hours are consecutive. A wilderness guide is a person who is employed to guide, teach, or assist a person or people while they are engaged in with activities in a wilderness environment, including the following activities: back-country skiing and snowshoeing canoeing, kayaking, and rafting dogsledding hiking horseback riding rock climbing operating all-terrain vehicles or snowmobiles wildlife viewing survival training A wilderness guide does not include a hunting or fishing guide or a student under 18 years of age who works 28 hours each week or less or who is employed during a school holiday.
+Homeworkers minimum wage
+Homeworkers are employees who do paid work in their own homes. For example, they may sew clothes for a clothing manufacturer, answer telephone calls for a call centre, or write software for a high-tech company. Note that students of any age (including students under the age of 18 years) who are employed as homeworkers must be paid the homeworker’s minimum wage.
+## Minimum wage calculation for employees who earn commission
+If an employee’s pay is based completely or partly on commission, it must amount to at least the minimum wage for each hour the employee has worked.
+## A typical case
+Luba works on commission and has a weekly pay period. One week, she was paid $300.00 in commission and worked 25 hours. The minimum wage applicable to Luba is $17.95 an hour. The minimum wage ($17.95) multiplied by the number of hours worked in the pay period (25) is $448.75. Luba is owed the difference between her commission pay ($300) and the required minimum wage ($448.75). Luba’s employer owes her $148.75.
+Note: Where overtime hours are worked, the calculation is more complicated.
+Industry-specific and job-specific exemptions and special rules may apply to some salespeople who earn commission. Please refer to the special rule tool .
+## How provision of room and board affects minimum wage
+For the purposes of ensuring that the applicable minimum wage has been paid to an employee, an employer can take into account the provision of room and board (meals). Room and board will only be deemed to have been paid as wages if the employee has received the meals and occupied the room.
+The amounts that an employer is deemed to have paid to the employee as wages for room or board or both is set out below:
+Room (weekly) private $31.70 non-private $15.85 non-private (domestic workers only) $0.00
+Meals each meal $2.55 weekly maximum $53.55
+Rooms and meals (weekly) with private room $85.25 with non-private $69.40 non-private (domestic workers only) $53.55
+Harvest workers (only) weekly housing serviced housing $99.35 unserviced housing $73.30
+## Employees sent home after working less than three hours: the three-hour rule
+When an employee who regularly works more than three hours a day is required to report to work but works less than three hours, they must be paid whichever of the following amounts is the highest:
+three hours at their regular rate of pay, or
+the amount the employee earned for the time worked and wages equal to the employee’s regular wage for the remainder of the three hours.
+For example, if an employee who is a liquor server is paid $17.95 an hour and works only two hours and is sent home, they are entitled to two hours at their regular rate of $17.95 an hour for the time worked (i.e., $17.95, the general minimum wage, × 2 = $35.90) plus another hour at their regular rate (i.e. the general minimum wage of $17.95) for a total payment of $53.85 which is $35.90 (for the time worked) + $17.95 (for the three-hour rule) = $53.85.
+Note: The rule does not apply to:
+employees whose regular shift is three hours or less
+in some cases where the cause of the employee not being able to work at least three hours was beyond the employer’s control.
+Note: The three-hour rule applies to students (including students over 18 years of age) except if the student works:
+at a children’s camp, unless the student is also a wilderness guide
+providing instruction to or supervising children, unless the student is also a wilderness guide
+in a recreational program run by a charity, unless the student is also a wilderness guide.
+## When the minimum wage changes
+The minimum wage rates are subject to annual indexation based on the rate of inflation. If that rate is changed, the new rate will be published on or before April 1 and will come into effect on October 1.
+If a change to the minimum wage rate comes into effect partway through an employee’s pay period, the pay period will be treated as if it were two separate pay periods, and the employee will be entitled to at least the minimum wage that applies in each of those periods.

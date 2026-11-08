@@ -3,7 +3,7 @@ title: ESA guide: Publicly advertised job postings
 publisher: Government of Ontario
 url: https://www.ontario.ca/document/your-guide-employment-standards-act-0/requirements-related-publicly-advertised-job
 page_updated: 2026-02-24
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Requirements related to publicly advertised job postings
