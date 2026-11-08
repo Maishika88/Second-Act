@@ -3,7 +3,7 @@ title: Canada-Ontario Early Years and Child Care Agreement
 publisher: Government of Ontario
 url: https://www.ontario.ca/page/canada-ontario-early-years-and-child-care-agreement
 page_updated: 2026-10-23
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Canada-Ontario early learning and child care agreement

@@ -3,7 +3,7 @@ title: ESA guide: Pregnancy and parental leave
 publisher: Government of Ontario
 url: https://www.ontario.ca/document/your-guide-employment-standards-act-0/pregnancy-and-parental-leave
 page_updated: 2024-07-08
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Pregnancy and parental leave

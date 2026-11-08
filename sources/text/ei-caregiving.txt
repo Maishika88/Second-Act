@@ -3,7 +3,7 @@ title: EI caregiving benefits
 publisher: Government of Canada
 url: https://www.canada.ca/en/services/benefits/ei/caregiving.html
 page_updated: 2026-06-02
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Canada.ca terms
 ---
 ## EI caregiving benefits

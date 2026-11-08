@@ -3,7 +3,7 @@ title: Job Bank: Find a job in Canada as a newcomer
 publisher: Government of Canada
 url: https://www.jobbank.gc.ca/findajob/newcomers
 page_updated: 2026-09-24
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Canada.ca terms
 ---
 In Canada, people who have recently left another country to settle here are commonly referred to as "newcomers to Canada". As a newcomer, one of the most important steps in your transition is finding a job in Canada.

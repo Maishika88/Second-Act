@@ -3,7 +3,7 @@ title: Women's Economic Security Program (WESP)
 publisher: Government of Ontario
 url: https://ontario.ca/page/womens-economic-security-program-wesp
 page_updated: 2026-05-21
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Women’s Economic Security Program ( WESP )

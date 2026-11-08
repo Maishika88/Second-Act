@@ -3,7 +3,7 @@ title: Work in your profession or trade
 publisher: Government of Ontario
 url: https://www.ontario.ca/page/work-your-profession-or-trade
 page_updated: 2026-02-11
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Work in your profession or trade

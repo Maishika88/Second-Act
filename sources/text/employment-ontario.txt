@@ -3,7 +3,7 @@ title: Employment Ontario
 publisher: Government of Ontario
 url: https://www.ontario.ca/page/employment-ontario
 page_updated: 2026-10-28
-retrieved: 2026-11-06
+retrieved: 2026-11-08
 licence: Ontario Crown copyright
 ---
 ## Employment Ontario
