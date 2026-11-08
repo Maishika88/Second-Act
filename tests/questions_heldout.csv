@@ -1,0 +1,11 @@
+id,situation,question,expected_source,must_contain,type
+H1,newcomer,"I have came to Canada 3 months ago, and cannot get a job. how can I get a job?",jobbank-newcomers;employment-ontario;bridge-training,,answer
+H2,caregiving,my mother is very ill. I am also work in a call centre. I need leave. will I get fired?,esa-caregiver-leave,job-protected,answer
+H3,newcomer,what kind of job I can do as an engineer in Toronto?,work-in-profession;bridge-training;jobbank-newcomers;labour-market-outlook,,answer
+H4,parental,I am on mat leave. it's been six months. how can I get more leave?,esa-parental-leave;ei-maternity-parental,up to 61 weeks|up to 63 weeks|up to 69 weeks,answer
+H5,parental,my organization is saying I cannot get my same job back. Is there any legal right for me ?,esa-parental-leave;esa-caregiver-leave,old job|same rights as employees who take pregnancy or parental leave,answer
+H6,parental,whn I'll go baack to job afte rmy mat leave am I going to get the same salary as before?,esa-parental-leave,paid at least as much as they were earning before the leave,answer
+H7,newcomer,I am not sure how to naviigate the job market. I am new to canada.,jobbank-newcomers;employment-ontario;labour-market-outlook,,answer
+H8,caregiving,How does my workplace calculate the leave days for me for caregiving?,esa-caregiver-leave,eight weeks per calendar year|considered to have used up one week,answer
+H9,parental,my son in 3 year old. I need chid care support.,childcare-agreement,under the age of 6,answer
+H10,newcomer,I am an enginner but cannot get a job. what should I do to get my jib in the same sector:?,bridge-training;work-in-profession,,answer
