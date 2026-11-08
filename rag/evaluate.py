@@ -3,6 +3,7 @@
 Run it from the project folder:
 
     python -m rag.evaluate
+    python -m rag.evaluate tests/questions_heldout.csv   (Tiny's unseen questions)
 
 For each question we know which official page should answer it, and a short
 phrase copied word for word from that page that contains the answer. We check:
@@ -20,6 +21,7 @@ Run it after every change to the search, and compare the scores.
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
 
 from rag.search import default_index
@@ -42,8 +44,15 @@ def evaluate(index=None, questions=None) -> dict:
             passed = not results
             rows.append({**q, "first": passed, "top3": passed, "got": results[0].source_id if results else "(none)"})
             continue
-        first = bool(results) and results[0].source_id == q["expected_source"]
-        top3 = any(r.source_id == q["expected_source"] and q["must_contain"] in r.text for r in results)
+        # A question may accept several pages (separated by ";") and several
+        # answer phrases (separated by "|"). An empty phrase means "the right
+        # page is enough", for open questions like "how do I find a job?".
+        sources = q["expected_source"].split(";")
+        phrases = [p for p in q["must_contain"].split("|") if p]
+        first = bool(results) and results[0].source_id in sources
+        top3 = any(
+            r.source_id in sources and (not phrases or any(p in r.text for p in phrases)) for r in results
+        )
         rows.append({**q, "first": first, "top3": top3, "got": results[0].source_id if results else "(none)"})
 
     answer = [r for r in rows if r["type"] == "answer"]
@@ -59,7 +68,8 @@ def evaluate(index=None, questions=None) -> dict:
 
 
 def main() -> None:
-    report = evaluate()
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else QUESTIONS
+    report = evaluate(questions=load_questions(path))
     mark = {True: "yes", False: "NO "}
     print(f"{'id':<4} {'page 1st':<9} {'answer top 3':<13} {'top result':<34} question")
     for r in report["rows"]:

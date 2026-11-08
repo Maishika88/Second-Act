@@ -100,15 +100,20 @@ class TestQuestionTests(unittest.TestCase):
     """Checks the saved test questions themselves, so a typo can't make a score wrong."""
 
     def test_every_answer_phrase_is_really_on_its_page(self):
-        with (ROOT / "tests" / "questions.csv").open(encoding="utf-8", newline="") as f:
-            questions = list(csv.DictReader(f))
-        for q in questions:
-            if q["type"] != "answer":
-                continue
-            with self.subTest(id=q["id"]):
-                page = ROOT / "sources" / "text" / f"{q['expected_source']}.txt"
-                self.assertTrue(page.exists(), f"no saved text for {q['expected_source']}")
-                self.assertIn(q["must_contain"], page.read_text(encoding="utf-8"))
+        for name in ("questions.csv", "questions_heldout.csv"):
+            with (ROOT / "tests" / name).open(encoding="utf-8", newline="") as f:
+                questions = list(csv.DictReader(f))
+            for q in questions:
+                if q["type"] != "answer":
+                    continue
+                with self.subTest(file=name, id=q["id"]):
+                    pages = ""
+                    for source in q["expected_source"].split(";"):
+                        page = ROOT / "sources" / "text" / f"{source}.txt"
+                        self.assertTrue(page.exists(), f"no saved text for {source}")
+                        pages += page.read_text(encoding="utf-8")
+                    for phrase in filter(None, q["must_contain"].split("|")):
+                        self.assertIn(phrase, pages)
 
 
 if __name__ == "__main__":
