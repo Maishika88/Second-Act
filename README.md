@@ -2,16 +2,18 @@
 
 AI prototype that helps women in Ontario returning to work after caregiving, migration or a career pause turn a few questions into a 90-day plan, with answers cited from official sources. Built with Claude, RAG and Streamlit.
 
-**Status:** Week 1, setup. This version is a simple chat with Claude. Intake, cited answers, the 90-day plan and the trust panel come next.
+**Status:** Week 2. The app opens with a short intake (buttons, no API key needed), then a chat with Claude that knows her answers. Search over 18 official sources works. Cited answers, the 90-day plan and the trust panel come next.
 
 ## What's in the repo
 
 | Path | What it holds |
 | --- | --- |
 | `app.py` | The Streamlit app |
+| `intake/` | The intake questions (`questions.py`) and the logic that picks the next one (`flow.py`) |
+| `rag/` | Search over the saved sources, the glossary and the scoring script |
 | `settings.toml` | Model and app settings, kept out of the code |
 | `prompts/` | Instructions that shape how Claude replies |
-| `sources/` | Official source documents (coming in Week 1) |
+| `sources/` | The list of official sources and their saved text |
 | `personas/` | Synthetic test personas, no real personal data |
 | `tests/` | Saved test questions and expected answers |
 
