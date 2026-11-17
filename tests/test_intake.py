@@ -22,6 +22,7 @@ from intake.flow import (
     profile_for_claude,
     summary_rows,
 )
+from intake.data_note import data_note
 from intake.questions import QUESTIONS, RATHER_NOT_SAY
 from rag.search import default_index
 
@@ -129,6 +130,23 @@ class FactTests(unittest.TestCase):
                 self.assertIn(q.fact, passages, f"{q.key}: passage not found in sources/text")
 
 
+class DataNoteTests(unittest.TestCase):
+    def test_ai_off_says_nothing_leaves_the_tab(self):
+        note = data_note(ai_on=False)
+        self.assertIn("nothing you type leaves this tab", note)
+        self.assertNotIn("United States", note)
+
+    def test_ai_on_says_where_data_goes_with_sources(self):
+        note = data_note(ai_on=True)
+        self.assertIn("Anthropic's Claude API", note)
+        self.assertIn("United States", note)
+        self.assertIn("platform.claude.com/docs/en/manage-claude/data-residency", note)
+
+    def test_both_versions_ask_her_not_to_type_identifying_details(self):
+        for ai_on in (False, True):
+            self.assertIn("Social Insurance Number", data_note(ai_on))
+
+
 class AppScreenTests(unittest.TestCase):
     def setUp(self):
         self.at = AppTest.from_file("../app.py", default_timeout=30).run()
@@ -141,6 +159,12 @@ class AppScreenTests(unittest.TestCase):
             at.button_group[0].set_value(pick)
         next(b for b in at.button if b.label == "Continue").click()
         at.run()
+
+    def test_first_screen_shows_the_data_note_open(self):
+        self.assertIn("Please don't type", self.at.info[0].value)
+        note = self.at.expander[0]
+        self.assertEqual(note.label, "About your information")
+        self.assertIn("public web pages", " ".join(m.value for m in note.markdown))
 
     def test_first_screen_asks_for_name(self):
         self.assertFalse(self.at.exception)
