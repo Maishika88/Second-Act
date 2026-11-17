@@ -1,7 +1,18 @@
-"""Second Act: hello-world version.
+"""Second Act: the app she sees.
 
-A simple chat that sends messages to Claude with our system prompt.
-Later steps add intake, sources with citations, the 90-day plan and the trust panel.
+Run it from the project folder:
+
+    streamlit run app.py
+
+Two parts, in order:
+1. Intake: a short getting-to-know-you chat with buttons (no API key needed).
+   The questions live in intake/questions.py and the logic in intake/flow.py.
+2. Chat with Claude, which now also gets her intake answers (needs the API key).
+Later steps add the 90-day plan, cited answers and the trust panel.
+
+How Streamlit runs this file: from top to bottom, every time she clicks or
+types. Anything that must survive between those reruns (her answers) is kept
+in st.session_state, which lives only in her browser tab.
 """
 
 import tomllib
@@ -9,6 +20,24 @@ from pathlib import Path
 
 import anthropic
 import streamlit as st
+
+from intake.flow import (
+    acknowledgement,
+    answer,
+    check_city,
+    check_name,
+    current_question,
+    first_name,
+    format_answer,
+    is_complete,
+    profile_for_claude,
+    progress_line,
+    summary_rows,
+    visible_questions,
+)
+from intake.data_note import SHORT, data_note
+from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
+from rag.search import default_index
 
 ROOT = Path(__file__).parent
 SETTINGS = tomllib.loads((ROOT / "settings.toml").read_text())
@@ -18,13 +47,178 @@ st.set_page_config(page_title=SETTINGS["app"]["title"], page_icon="🌱")
 st.title(SETTINGS["app"]["title"])
 st.caption("General information only, not legal, financial or immigration advice.")
 
+# The API key is read once, here, because the data note below must say
+# honestly whether AI replies (which send her words to Anthropic) are on.
 try:
     api_key = st.secrets["ANTHROPIC_API_KEY"]
 except Exception:
     api_key = None
 
+# ---- Memory for this browser tab only ----
+# setdefault creates each item on the first run and keeps it on every rerun.
+state = st.session_state
+profile: dict = state.setdefault("profile", {})  # her answers, by question key
+state.setdefault("editing", None)  # the question she's changing from the summary
+state.setdefault("confirmed", False)  # True once she says "Yes, that's right"
+state.setdefault("messages", [])  # the chat with Claude, after the intake
+
+
+# ---- About your information: shown before she types anything ----
+# Open on the first screen so she reads it before answering; folded after that.
+st.info(SHORT)
+with st.expander("About your information", expanded=not profile):
+    st.markdown(data_note(ai_on=bool(api_key)))
+
+
+# ---- Sidebar: what we know, and a way to wipe it ----
+with st.sidebar:
+    st.subheader("What you've told me")
+    rows = summary_rows(profile)
+    if rows:
+        for _, label, value in rows:
+            st.markdown(f"**{label}:** {value}")
+    else:
+        st.caption("Nothing yet.")
+    st.caption("Kept only in this browser tab; closing it deletes them. See \"About your information\" for what AI replies send.")
+    if st.button("Start over"):
+        state.clear()
+        st.rerun()
+
+
+def find_passage(source_id: str, heading: str):
+    """The saved passage under this heading of this source, word for word, or None."""
+    for p in default_index().passages:
+        if p.source_id == source_id and p.heading == heading:
+            return p
+    return None
+
+
+def show_fact(q: Question, lead_in: str) -> None:
+    """The early useful fact: a real passage and its citation. Never made up."""
+    passage = find_passage(*q.fact)
+    if passage is None:  # the source changed or is missing: show nothing rather than guess
+        return
+    with st.chat_message("assistant"):
+        st.markdown(f"{lead_in} {q.text}".strip())
+        st.markdown("\n".join(f"> {line}  " for line in passage.text.splitlines()))
+        st.caption(f"Source: {passage.citation()}")
+
+
+def ask(q: Question, lead_in: str, form_key: str) -> dict | None:
+    """Show one question with its buttons. Returns her answer once she submits it."""
+    with st.chat_message("assistant"):
+        st.caption(progress_line(q))
+        st.markdown(f"{lead_in} {q.text}".strip())
+        if q.why:
+            st.caption(q.why)
+        if q.help:
+            with st.expander("What does this mean?"):
+                st.markdown(q.help)
+
+        # A form groups the buttons and text box, so nothing is saved until she
+        # presses Continue. clear_on_submit empties it for the next question.
+        with st.form(form_key, clear_on_submit=True, border=False):
+            picked = None
+            if q.is_text:
+                text = st.text_input(q.label, placeholder=q.placeholder, label_visibility="collapsed")
+            else:
+                picked = st.pills(
+                    q.text,
+                    q.options + [RATHER_NOT_SAY],
+                    selection_mode="multi" if q.multi else "single",
+                    label_visibility="collapsed",
+                )
+                text = st.text_input("Add more in your own words (optional)", placeholder=q.placeholder)
+            left, right = st.columns([1, 4])
+            sent = left.form_submit_button("Continue", type="primary")
+            skipped = q.is_text and right.form_submit_button("Skip")
+
+    if skipped:
+        return answer()
+    if not sent:
+        return None
+
+    choices = [] if picked is None else ([picked] if isinstance(picked, str) else list(picked))
+    if not choices and not text.strip():
+        st.warning(f"Pick a button or type a few words. \"{RATHER_NOT_SAY}\" is fine too.")
+        return None
+
+    # Privacy checks (first name only; never a house or unit number).
+    if q.key == "name":
+        text, note = check_name(text)
+        if note:
+            st.toast(note)
+    if q.key == "city" and (warning := check_city(text)):
+        st.warning(warning)
+        return None
+    return answer(choices, text)
+
+
+def run_intake() -> None:
+    """Draw the conversation so far, then the next question (or the summary)."""
+    lead_in = ""  # the short acknowledgement that opens the next message
+    for q in visible_questions(profile):
+        if q.is_fact:
+            show_fact(q, lead_in)
+            lead_in = ""
+            continue
+        if q.key not in profile:
+            # The first unanswered question: ask it and stop drawing.
+            ans = ask(q, lead_in, form_key=f"ask_{q.key}")
+            if ans is not None:
+                profile[q.key] = ans
+                st.rerun()  # draw again, now with this answer in the history
+            return
+        # Already answered: replay the question and her answer as chat bubbles.
+        with st.chat_message("assistant"):
+            st.markdown(f"{lead_in} {q.text}".strip())
+        with st.chat_message("user"):
+            st.markdown(format_answer(profile[q.key]))
+        lead_in = acknowledgement(q, profile[q.key], profile)
+
+    show_summary(lead_in)
+
+
+def show_summary(lead_in: str) -> None:
+    """'Did I get that right?' with a Change button on every answer."""
+    if state.editing:
+        q = BY_KEY[state.editing]
+        ans = ask(q, "Sure, let's change that.", form_key=f"edit_{q.key}")
+        if ans is not None:
+            profile[q.key] = ans
+            state.editing = None
+            st.rerun()
+        return
+
+    name = first_name(profile)
+    with st.chat_message("assistant"):
+        st.markdown(f"{lead_in} Here's what I heard{', ' + name if name else ''}. Did I get that right?".strip())
+        for key, label, value in summary_rows(profile):
+            left, right = st.columns([5, 1])
+            left.markdown(f"**{label}:** {value}")
+            if right.button("Change", key=f"change_{key}"):
+                state.editing = key
+                st.rerun()
+        if st.button("Yes, that's right", type="primary"):
+            state.confirmed = True
+            st.rerun()
+
+
+# ---- Part 1: the intake ----
+if not state.confirmed or not is_complete(profile):
+    state.confirmed = False  # if she changed an answer that adds new questions
+    run_intake()
+    st.stop()  # nothing below runs until she confirms the summary
+
+
+# ---- Part 2: chat with Claude (needs the API key) ----
 if not api_key:
-    st.warning(
+    name = first_name(profile)
+    st.success(
+        f"Thanks{', ' + name if name else ''}. That's everything I need to start. "
+        "Your 90-day plan comes next, once the Claude API key is set up."
+    )
+    st.info(
         "No API key found. Copy `.streamlit/secrets.toml.example` to "
         "`.streamlit/secrets.toml` and paste your Claude API key into it."
     )
@@ -32,16 +226,18 @@ if not api_key:
 
 client = anthropic.Anthropic(api_key=api_key)
 
-# Conversation history lives only in this browser session.
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+# Claude gets our rules plus her intake answers, so it doesn't ask again.
+name = first_name(profile)
+system = SYSTEM_PROMPT + "\n\n" + profile_for_claude(profile)
+if name:
+    system += f"\n\nHer first name: {name}"
 
-for msg in st.session_state.messages:
+for msg in state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-if prompt := st.chat_input("Tell me a little about where you are right now"):
-    st.session_state.messages.append({"role": "user", "content": prompt})
+if prompt := st.chat_input("Ask me anything about getting back to work"):
+    state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
@@ -51,12 +247,12 @@ if prompt := st.chat_input("Tell me a little about where you are right now"):
                 model=SETTINGS["model"]["name"],
                 max_tokens=SETTINGS["model"]["max_tokens"],
                 temperature=SETTINGS["model"]["temperature"],
-                system=SYSTEM_PROMPT,
-                messages=st.session_state.messages,
+                system=system,
+                messages=state.messages,
             )
             reply = "".join(b.text for b in response.content if b.type == "text")
         except anthropic.APIError as err:
             reply = f"Sorry, something went wrong talking to Claude: {err}"
         st.markdown(reply)
 
-    st.session_state.messages.append({"role": "assistant", "content": reply})
+    state.messages.append({"role": "assistant", "content": reply})
