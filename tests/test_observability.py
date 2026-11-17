@@ -89,6 +89,14 @@ class PrivacyRuleTests(LogTestCase):
         self.assertNotIn("Childcare", self.raw_log())
 
 
+class ModelSettingsTests(unittest.TestCase):
+    def test_no_sampling_settings_for_sonnet_5_5(self):
+        # Claude Sonnet 5.5 returns an error for a non-default temperature, top_p or top_k.
+        settings = tomllib.loads((ROOT / "settings.toml").read_text())
+        for key in ("temperature", "top_p", "top_k"):
+            self.assertNotIn(key, settings["model"])
+
+
 class EventTests(LogTestCase):
     def test_each_event_is_one_json_line(self):
         log_event("session_start", "s1")

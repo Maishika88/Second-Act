@@ -3,7 +3,9 @@
 [model]
 name = "claude-sonnet-5-5"   # Claude model used for all replies
 max_tokens = 1024            # longest reply allowed
-temperature = 0.3            # lower = more consistent, higher = more varied
+# No "temperature" here: Claude Sonnet 5.5 rejects it (only the default is
+# allowed). Consistency now comes from the instructions in prompts/system.md,
+# cited passages, and the saved test questions.
 
 [app]
 title = "Second Act"

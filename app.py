@@ -263,7 +263,6 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
                 response = client.messages.create(
                     model=model,
                     max_tokens=SETTINGS["model"]["max_tokens"],
-                    temperature=SETTINGS["model"]["temperature"],
                     system=system,
                     messages=state.messages,
                 )
