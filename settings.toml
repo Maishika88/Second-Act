@@ -3,7 +3,23 @@
 [model]
 name = "claude-sonnet-5-5"   # Claude model used for all replies
 max_tokens = 1024            # longest reply allowed
-temperature = 0.3            # lower = more consistent, higher = more varied
+# No "temperature" here: Claude Sonnet 5.5 rejects it (only the default is
+# allowed). Consistency now comes from the instructions in prompts/system.md,
+# cited passages, and the saved test questions.
 
 [app]
 title = "Second Act"
+
+[observability]
+enabled = true                 # write the event log (logs/events.jsonl, never uploaded)
+log_file = "logs/events.jsonl"
+# Keep this false in the committed file. Turn it on only on your own computer
+# while testing with made-up personas: it also saves the words of each question.
+log_question_text = false
+
+# Claude prices in US dollars per million tokens, used to estimate cost in the
+# log. From Anthropic's pricing page (checked Nov 17, 2026). Update if they change.
+[prices.claude-sonnet-5-5]
+input_per_million = 2.00
+output_per_million = 10.00
+cache_read_per_million = 0.10

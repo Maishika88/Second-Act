@@ -52,12 +52,22 @@ You need Python 3.11 or newer, Git, and a Claude API key from console.anthropic.
 - Every rights or resources answer will cite its official source and date.
 - Only a first name is asked for; no other identifying details are collected or stored. Synthetic personas for testing.
 
+## Observability: seeing what the app did
+
+The app writes a privacy-safe event log to `logs/events.jsonl` (on your computer only; git ignores it). Each line is one event: an intake answer, a search, a call to Claude, or an error. It records what happened (question keys, counts, sources and scores, time, tokens, cost), never what she typed. Details and the full list of allowed fields: `observability/events.py`.
+
+To see the numbers, run the developer dashboard in a second terminal:
+
+    streamlit run dev_dashboard.py --server.port 8502
+
+`tests/test_observability.py` sends a made-up persona through the whole app and checks that none of her words reach the log.
+
 ## Known limitations: data residency
 
 Checked Nov 14, 2026. The app shows the same facts to her in plain words, in "About your information" at the start of the intake (`intake/data_note.py`).
 
 - **Sources:** all public Government of Ontario and Government of Canada web pages, saved word for word. Reading and quoting them raises no data-residency issue. Their reuse terms (non-commercial, credited, unchanged) are already followed.
-- **Her answers in the app:** kept only in her browser tab (`st.session_state`). They are never written to a file or database.
+- **Her answers in the app:** kept only in her browser tab (`st.session_state`). They are never written to a file or database. The developer event log (`logs/events.jsonl`) records only what happened, such as which question was answered and how long Claude took, never her answers.
 - **AI replies (once the API key is in):** her intake answers and messages are sent to Anthropic's Claude API, so they leave Canada.
   - Anthropic stores API data at rest in the United States. "us" is currently the only workspace region.
   - By default, inference may run in any region. It can be limited to US infrastructure. There is no Canadian region. ([Data residency](https://platform.claude.com/docs/en/manage-claude/data-residency))

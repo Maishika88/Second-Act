@@ -16,6 +16,7 @@ in st.session_state, which lives only in her browser tab.
 """
 
 import tomllib
+import uuid
 from pathlib import Path
 
 import anthropic
@@ -37,6 +38,7 @@ from intake.flow import (
 )
 from intake.data_note import SHORT, data_note
 from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
+from observability.events import log_claude_call, log_event, log_intake_answer, timed
 from rag.search import default_index
 
 ROOT = Path(__file__).parent
@@ -61,6 +63,13 @@ profile: dict = state.setdefault("profile", {})  # her answers, by question key
 state.setdefault("editing", None)  # the question she's changing from the summary
 state.setdefault("confirmed", False)  # True once she says "Yes, that's right"
 state.setdefault("messages", [])  # the chat with Claude, after the intake
+
+# A random label for this visit, so the event log can group one visit's events.
+# It isn't linked to her name or anything about her, and a new one is made on
+# "Start over". See observability/events.py for what the log keeps.
+if "session_id" not in state:
+    state.session_id = uuid.uuid4().hex[:8]
+    log_event("session_start", state.session_id)
 
 
 # ---- About your information: shown before she types anything ----
@@ -97,6 +106,8 @@ def show_fact(q: Question, lead_in: str) -> None:
     """The early useful fact: a real passage and its citation. Never made up."""
     passage = find_passage(*q.fact)
     if passage is None:  # the source changed or is missing: show nothing rather than guess
+        # Without this line nobody would notice. Now it shows in the log and terminal.
+        log_event("fact_missing", state.session_id, question=q.key, source_id=q.fact[0], heading=q.fact[1])
         return
     with st.chat_message("assistant"):
         st.markdown(f"{lead_in} {q.text}".strip())
@@ -150,6 +161,7 @@ def ask(q: Question, lead_in: str, form_key: str) -> dict | None:
             st.toast(note)
     if q.key == "city" and (warning := check_city(text)):
         st.warning(warning)
+        log_event("intake_refused", state.session_id, question=q.key, reason="city_has_number")
         return None
     return answer(choices, text)
 
@@ -167,6 +179,7 @@ def run_intake() -> None:
             ans = ask(q, lead_in, form_key=f"ask_{q.key}")
             if ans is not None:
                 profile[q.key] = ans
+                log_intake_answer(state.session_id, q.key, ans)
                 st.rerun()  # draw again, now with this answer in the history
             return
         # Already answered: replay the question and her answer as chat bubbles.
@@ -186,6 +199,7 @@ def show_summary(lead_in: str) -> None:
         ans = ask(q, "Sure, let's change that.", form_key=f"edit_{q.key}")
         if ans is not None:
             profile[q.key] = ans
+            log_intake_answer(state.session_id, q.key, ans, changed=True)
             state.editing = None
             st.rerun()
         return
@@ -201,6 +215,7 @@ def show_summary(lead_in: str) -> None:
                 st.rerun()
         if st.button("Yes, that's right", type="primary"):
             state.confirmed = True
+            log_event("intake_confirmed", state.session_id, n_answered=len(summary_rows(profile)))
             st.rerun()
 
 
@@ -242,17 +257,24 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        try:
-            response = client.messages.create(
-                model=SETTINGS["model"]["name"],
-                max_tokens=SETTINGS["model"]["max_tokens"],
-                temperature=SETTINGS["model"]["temperature"],
-                system=system,
-                messages=state.messages,
-            )
+        model = SETTINGS["model"]["name"]
+        with timed() as t:  # measures how long Claude takes
+            try:
+                response = client.messages.create(
+                    model=model,
+                    max_tokens=SETTINGS["model"]["max_tokens"],
+                    system=system,
+                    messages=state.messages,
+                )
+                error = None
+            except anthropic.APIError as err:
+                response, error = None, err
+        # Tokens, time, cost (or the kind of error). Never her message or the reply.
+        log_claude_call(state.session_id, model, t.ms, response=response, error=error)
+        if error is None:
             reply = "".join(b.text for b in response.content if b.type == "text")
-        except anthropic.APIError as err:
-            reply = f"Sorry, something went wrong talking to Claude: {err}"
+        else:
+            reply = f"Sorry, something went wrong talking to Claude: {error}"
         st.markdown(reply)
 
     state.messages.append({"role": "assistant", "content": reply})
