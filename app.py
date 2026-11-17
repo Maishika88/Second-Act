@@ -35,6 +35,7 @@ from intake.flow import (
     summary_rows,
     visible_questions,
 )
+from intake.data_note import SHORT, data_note
 from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
 from rag.search import default_index
 
@@ -46,6 +47,13 @@ st.set_page_config(page_title=SETTINGS["app"]["title"], page_icon="🌱")
 st.title(SETTINGS["app"]["title"])
 st.caption("General information only, not legal, financial or immigration advice.")
 
+# The API key is read once, here, because the data note below must say
+# honestly whether AI replies (which send her words to Anthropic) are on.
+try:
+    api_key = st.secrets["ANTHROPIC_API_KEY"]
+except Exception:
+    api_key = None
+
 # ---- Memory for this browser tab only ----
 # setdefault creates each item on the first run and keeps it on every rerun.
 state = st.session_state
@@ -53,6 +61,13 @@ profile: dict = state.setdefault("profile", {})  # her answers, by question key
 state.setdefault("editing", None)  # the question she's changing from the summary
 state.setdefault("confirmed", False)  # True once she says "Yes, that's right"
 state.setdefault("messages", [])  # the chat with Claude, after the intake
+
+
+# ---- About your information: shown before she types anything ----
+# Open on the first screen so she reads it before answering; folded after that.
+st.info(SHORT)
+with st.expander("About your information", expanded=not profile):
+    st.markdown(data_note(ai_on=bool(api_key)))
 
 
 # ---- Sidebar: what we know, and a way to wipe it ----
@@ -64,7 +79,7 @@ with st.sidebar:
             st.markdown(f"**{label}:** {value}")
     else:
         st.caption("Nothing yet.")
-    st.caption("Kept only in this browser tab. Closing the tab deletes it.")
+    st.caption("Kept only in this browser tab; closing it deletes them. See \"About your information\" for what AI replies send.")
     if st.button("Start over"):
         state.clear()
         st.rerun()
@@ -197,11 +212,6 @@ if not state.confirmed or not is_complete(profile):
 
 
 # ---- Part 2: chat with Claude (needs the API key) ----
-try:
-    api_key = st.secrets["ANTHROPIC_API_KEY"]
-except Exception:
-    api_key = None
-
 if not api_key:
     name = first_name(profile)
     st.success(
