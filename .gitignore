@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Event log (observability): stays on your computer, never uploaded
+logs/

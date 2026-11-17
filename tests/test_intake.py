@@ -7,6 +7,8 @@ group drives the real app screen with Streamlit's built-in tester, AppTest,
 which clicks buttons the way she would, with no browser and no API key.
 """
 
+import os
+import tempfile
 import unittest
 
 from streamlit.testing.v1 import AppTest
@@ -22,6 +24,9 @@ from intake.flow import (
 )
 from intake.questions import QUESTIONS, RATHER_NOT_SAY
 from rag.search import default_index
+
+# Keep test clicks out of your real event log (logs/events.jsonl).
+os.environ.setdefault("SECOND_ACT_LOG_FILE", os.path.join(tempfile.gettempdir(), "second-act-test-events.jsonl"))
 
 
 def answered_keys(profile):

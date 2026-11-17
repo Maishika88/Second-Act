@@ -51,3 +51,13 @@ You need Python 3.11 or newer, Git, and a Claude API key from console.anthropic.
 - General information only, not legal, financial or immigration advice.
 - Every rights or resources answer will cite its official source and date.
 - Only a first name is asked for; no other identifying details are collected or stored. Synthetic personas for testing.
+
+## Observability: seeing what the app did
+
+The app writes a privacy-safe event log to `logs/events.jsonl` (on your computer only; git ignores it). Each line is one event: an intake answer, a search, a call to Claude, or an error. It records what happened (question keys, counts, sources and scores, time, tokens, cost), never what she typed. Details and the full list of allowed fields: `observability/events.py`.
+
+To see the numbers, run the developer dashboard in a second terminal:
+
+    streamlit run dev_dashboard.py --server.port 8502
+
+`tests/test_observability.py` sends a made-up persona through the whole app and checks that none of her words reach the log.
