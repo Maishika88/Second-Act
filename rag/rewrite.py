@@ -102,7 +102,13 @@ def rewrite_query(client, question: str, earlier_questions: list[str], model: st
         return None, response, None
     if REFUSAL.match(text):
         return OFF_TOPIC, response, None
-    phrase = " ".join(text.splitlines()[0].split()[:MAX_WORDS])
+    # Haiku sometimes adds chatter first ("Likely about X. Search phrase: ..."):
+    # keep only what comes after the last "phrase:" label, if there is one.
+    match = re.search(r"phrase:\s*(.+)", text, re.IGNORECASE | re.DOTALL)
+    if match:
+        text = match.group(1).strip()
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    phrase = " ".join(lines[0].split()[:MAX_WORDS]) if lines else ""
     return (phrase or None), response, None
 
 

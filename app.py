@@ -40,9 +40,10 @@ from intake.flow import (
 )
 from intake.data_note import SHORT, data_note
 from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
-from observability.events import log_claude_call, log_event, log_intake_answer, log_search, timed
+from observability.events import log_claude_call, log_event, log_plan, log_intake_answer, log_search, timed
 from rag.answer import cited_sources, messages_for_claude, search_query
-from rag.referrals import referral_lines, referral_markdown
+from plan.builder import build_plan, check_plan, cited_in_plan, gather_passages
+from rag.referrals import REFERRALS, referral_lines, referral_markdown
 from rag.rewrite import OFF_TOPIC, fused_search, rewrite_query
 from rag.search import Passage, default_index
 
@@ -281,6 +282,71 @@ def show_referrals(show: bool) -> None:
             st.markdown(referral_markdown())
             st.caption("Official government and publicly funded services only.")
 
+
+# ---- Her 90-day plan (see plan/builder.py) ----
+# Built from her intake answers and our official sources. Kept in this browser
+# tab only, like everything else she tells us.
+state.setdefault("plan", None)  # the checked plan, or None before she asks
+state.setdefault("plan_sources", [])  # rows for the passages the plan cites
+state.setdefault("plan_changes", [])  # what she said changed, for "Update my plan"
+
+SERVICE_LINKS = {r.name: r for r in REFERRALS}
+
+
+def make_plan() -> None:
+    """Search, ask Claude, check every step, and keep the result in state."""
+    passages = gather_passages(default_index(), profile)
+    settings = SETTINGS["plan"]
+    with timed() as t:
+        raw, response, error = build_plan(client, system, passages, state.plan_changes, settings)
+    log_claude_call(state.session_id, settings["model"], t.ms, response=response, error=error)
+    if error is not None:
+        log_plan(state.session_id, ok=False, error=error, updated=bool(state.plan_changes))
+        st.error("Sorry, I couldn't build your plan just now. Please try again in a moment.")
+        return
+    checked, dropped = check_plan(raw, passages)
+    n_steps = sum(len(stage["steps"]) for stage in checked["stages"])
+    log_plan(state.session_id, ok=True, n_steps=n_steps, n_dropped=dropped,
+             n_sources=len(passages), updated=bool(state.plan_changes))
+    state.plan = checked
+    state.plan_sources = source_rows([(n, passages[n - 1]) for n in cited_in_plan(checked)])
+
+
+def show_plan(plan: dict) -> None:
+    st.markdown(plan["intro"])
+    for stage in plan["stages"]:
+        st.markdown(f"#### {stage['days']}: {stage['focus']}")
+        for step in stage["steps"]:
+            cites = "".join(f" [{n}]" for n in step["sources"])
+            st.markdown(f"- **{step['action']}**{cites}  \n  {step['why']}")
+            service = SERVICE_LINKS.get(step["service"])
+            if service:  # fixed text from rag/referrals.py, never written by AI
+                phone = f" · {service.phone}" if service.phone else ""
+                st.caption(f"Contact: [{service.name}]({service.url}){phone}")
+    show_sources(state.plan_sources)
+    st.markdown(plan["check_in"])
+
+
+st.subheader("Your 90-day plan")
+if state.plan is None:
+    st.write("A step-by-step plan for the next three months, built from your answers and official Ontario and Canada sources.")
+    if st.button("Make my 90-day plan", type="primary"):
+        with st.spinner("Building your plan from official sources..."):
+            make_plan()
+        st.rerun()
+else:
+    show_plan(state.plan)
+    with st.form("update_plan", clear_on_submit=True):
+        change = st.text_area("Something changed? Tell me and I'll update your plan.",
+                              placeholder="For example: I found part-time childcare, so I can work mornings.")
+        if st.form_submit_button("Update my plan") and change.strip():
+            state.plan_changes.append(change.strip())
+            with st.spinner("Updating your plan..."):
+                make_plan()
+            st.rerun()
+
+st.divider()
+st.subheader("Ask me anything")
 
 for msg in state.messages:
     with st.chat_message(msg["role"]):
