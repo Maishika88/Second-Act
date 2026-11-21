@@ -1,0 +1,94 @@
+"""Query rewriting: turn her words into the words the official pages use.
+
+Why: our search (rag/search.py) matches exact words. She types "mat leave",
+makes typos, or asks a short follow-up ("what about EI?"); the official pages
+say "pregnancy leave" and "parental leave". On Tiny's 10 unseen questions the
+search found the answer only 6 times, and every miss was this word-mismatch
+problem.
+
+How, in three steps:
+1. rewrite_query(): a small, fast Claude model (Haiku) rewrites her question as
+   a short search phrase: spelling fixed, abbreviations spelled out, official
+   words added. It must not answer, add topics, or go past about 15 words.
+2. fused_search(): we search with BOTH her own words and the rewrite, then
+   combine the two result lists by rank ("Reciprocal Rank Fusion", below).
+3. If the rewrite fails for any reason, we search her own words only, exactly
+   as before. She never sees an error from this step.
+
+Reciprocal Rank Fusion (RRF), in plain words: the two searches give scores on
+different scales (a longer rewrite scores higher), so we can't compare scores.
+Instead each passage gets points from its POSITION in each list: 1 / (60 + rank).
+1st place = 1/61, 2nd = 1/62, and so on. Points from both lists are added up.
+A passage near the top of both lists wins; one found by only one search can
+still get in, but can't push aside a strong match to her own words. The 60 is
+the standard value from the original RRF paper; it keeps any single list from
+dominating.
+"""
+
+from __future__ import annotations
+
+from rag.search import Passage, SourceIndex
+
+RRF_K = 60  # standard constant for Reciprocal Rank Fusion
+CANDIDATES = 10  # how many results to take from each search before combining
+MAX_WORDS = 25  # a rewrite longer than this is cut (the prompt asks for ~15)
+
+REWRITE_PROMPT = """You rewrite a woman's question as a short search phrase. The phrase is used for keyword search over Ontario and Government of Canada web pages about: employment standards and job-protected leaves (pregnancy, parental, family caregiver, family medical, sick leave), minimum wage, Employment Insurance (EI) benefits, childcare fees, Employment Ontario services, bridge training, credential recognition, regulated professions and trades, job search for newcomers, and training programs.
+
+Rules:
+- Fix spelling mistakes.
+- Spell out abbreviations and casual words (for example "mat leave" means pregnancy leave and parental leave).
+- Add the official words those pages would use for her topic.
+- If her question is a short follow-up, use her earlier questions to fill in the topic.
+- Keep her meaning. Do not add a new topic. Do not answer the question.
+- Reply with the search phrase only, on one line, at most 15 words."""
+
+
+def rewrite_query(client, question: str, earlier_questions: list[str], model: str, max_tokens: int):
+    """Ask Claude for a search phrase. Returns (phrase or None, response, error).
+
+    The response and error are returned so the app can log tokens and cost, the
+    same way as every other Claude call. Never raises: on any problem the phrase
+    is None and the app searches her own words only.
+    """
+    earlier = "\n".join(f"- {q}" for q in earlier_questions[-2:])
+    content = f"Earlier questions:\n{earlier}\n\nQuestion: {question}" if earlier else f"Question: {question}"
+    try:
+        response = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            system=REWRITE_PROMPT,
+            messages=[{"role": "user", "content": content}],
+            # Low effort: this is a small, simple task, so keep it fast and cheap.
+            extra_body={"output_config": {"effort": "low"}},
+        )
+    except Exception as err:  # any failure (network, key, bad reply): fall back to her words
+        return None, None, err
+    text = "".join(b.text for b in response.content if b.type == "text").strip()
+    phrase = " ".join(text.splitlines()[0].split()[:MAX_WORDS]) if text else ""
+    return (phrase or None), response, None
+
+
+def fused_search(index: SourceIndex, question: str, rewrite: str | None, k: int) -> list[tuple[Passage, str]]:
+    """Search her words and the rewrite, combine by rank. Returns (passage, found_by).
+
+    found_by is "her words", "rewrite" or "both", for the event log and the
+    developer dashboard, so we can see how often the rewrite actually helped.
+    """
+    lists = {"her words": index.search(question, k=CANDIDATES)}
+    if rewrite and rewrite.strip().lower() != question.strip().lower():
+        lists["rewrite"] = index.search(rewrite, k=CANDIDATES)
+
+    points: dict[tuple[str, str, str], float] = {}
+    found: dict[tuple[str, str, str], set[str]] = {}
+    best: dict[tuple[str, str, str], Passage] = {}
+    for name, results in lists.items():
+        for rank, p in enumerate(results, 1):
+            key = (p.source_id, p.heading, p.text)
+            points[key] = points.get(key, 0.0) + 1.0 / (RRF_K + rank)
+            found.setdefault(key, set()).add(name)
+            if key not in best or p.score > best[key].score:
+                best[key] = p
+
+    ranked = sorted(points, key=lambda key: points[key], reverse=True)[:k]
+    return [(best[key], "both" if len(found[key]) == 2 else next(iter(found[key]))) for key in ranked]

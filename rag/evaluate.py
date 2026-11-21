@@ -4,6 +4,12 @@ Run it from the project folder:
 
     python -m rag.evaluate
     python -m rag.evaluate tests/questions_heldout.csv   (Tiny's unseen questions)
+    python -m rag.evaluate --rewrite                     (before/after query rewriting)
+    python -m rag.evaluate --rewrite tests/questions_heldout.csv
+
+--rewrite needs the Claude API key (in .streamlit/secrets.toml, the same file
+the app uses). It runs each question twice, without and with rewriting, and
+prints both scores side by side. Cost: well under 1 cent for all questions.
 
 For each question we know which official page should answer it, and a short
 phrase copied word for word from that page that contains the answer. We check:
@@ -34,12 +40,14 @@ def load_questions(path: Path = QUESTIONS) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def evaluate(index=None, questions=None) -> dict:
+def evaluate(index=None, questions=None, search_fn=None) -> dict:
+    """Score a search. search_fn(question) -> top 3 passages; default is plain search."""
     index = index or default_index()
     questions = questions or load_questions()
+    search_fn = search_fn or (lambda question: index.search(question, k=3))
     rows = []
     for q in questions:
-        results = index.search(q["question"], k=3)
+        results = search_fn(q["question"])
         if q["type"] == "not_covered":
             passed = not results
             rows.append({**q, "first": passed, "top3": passed, "got": results[0].source_id if results else "(none)"})
@@ -67,10 +75,9 @@ def evaluate(index=None, questions=None) -> dict:
     }
 
 
-def main() -> None:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else QUESTIONS
-    report = evaluate(questions=load_questions(path))
+def print_report(report: dict, title: str) -> None:
     mark = {True: "yes", False: "NO "}
+    print(f"\n== {title} ==")
     print(f"{'id':<4} {'page 1st':<9} {'answer top 3':<13} {'top result':<34} question")
     for r in report["rows"]:
         print(f"{r['id']:<4} {mark[r['first']]:<9} {mark[r['top3']]:<13} {r['got']:<34} {r['question']}")
@@ -78,6 +85,52 @@ def main() -> None:
     print(f"Right page first:   {report['first']} of {report['answer_total']}")
     print(f"Answer in top 3:    {report['top3']} of {report['answer_total']}")
     print(f"Correctly declined: {report['not_covered']} of {report['not_covered_total']}")
+
+
+def rewrite_search_fn(index):
+    """Search as the app does: rewrite with Claude, then combine both searches."""
+    import os
+    import tomllib
+
+    import anthropic
+
+    from rag.rewrite import fused_search, rewrite_query
+
+    root = Path(__file__).resolve().parent.parent
+    settings = tomllib.loads((root / "settings.toml").read_text())["rewrite"]
+    secrets = root / ".streamlit" / "secrets.toml"
+    key = tomllib.loads(secrets.read_text()).get("ANTHROPIC_API_KEY") if secrets.exists() else None
+    key = key or os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        sys.exit("No API key found. Put it in .streamlit/secrets.toml (see the README), then run this again.")
+    client = anthropic.Anthropic(api_key=key)
+
+    def search_fn(question):
+        rewrite, _, error = rewrite_query(client, question, [], settings["model"], settings["max_tokens"])
+        if error:
+            print(f"   rewrite failed ({type(error).__name__}), searching her words only")
+        else:
+            print(f"   {question[:60]!r:<64} -> {rewrite!r}")
+        return [p for p, _ in fused_search(index, question, rewrite, k=3)]
+
+    return search_fn
+
+
+def main() -> None:
+    args = [a for a in sys.argv[1:] if a != "--rewrite"]
+    path = Path(args[0]) if args else QUESTIONS
+    questions = load_questions(path)
+    before = evaluate(questions=questions)
+    print_report(before, "Search on her words only")
+    if "--rewrite" not in sys.argv:
+        return
+    print("\nRewrites:")
+    after = evaluate(questions=questions, search_fn=rewrite_search_fn(default_index()))
+    print_report(after, "With query rewriting")
+    print("\n== Before -> after ==")
+    print(f"Right page first:   {before['first']} -> {after['first']} of {before['answer_total']}")
+    print(f"Answer in top 3:    {before['top3']} -> {after['top3']} of {before['answer_total']}")
+    print(f"Correctly declined: {before['not_covered']} -> {after['not_covered']} of {before['not_covered_total']}")
 
 
 if __name__ == "__main__":

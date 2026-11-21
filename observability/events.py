@@ -51,7 +51,7 @@ ALLOWED_FIELDS = {
     # intake
     "question", "n_choices", "typed", "rather_not_say", "skipped", "changed", "reason", "n_answered",
     # search (RAG)
-    "question_chars", "n_results", "not_covered", "top_score", "results", "min_score",
+    "question_chars", "n_results", "not_covered", "top_score", "results", "min_score", "rewritten",
     # Claude calls
     "model", "input_tokens", "output_tokens", "cache_read_tokens", "stop_reason", "cost_usd", "request_id",
     # shared
@@ -147,8 +147,16 @@ def log_intake_answer(session: str, key: str, ans: dict, changed: bool = False) 
     )
 
 
-def log_search(session: str, question: str, results: list, ms: float, min_score: float) -> dict:
-    """What the search found for one question. Source ids and scores, not her words."""
+def log_search(session: str, question: str, results: list, ms: float, min_score: float,
+               found_by: list[str] | None = None, rewritten: bool | None = None) -> dict:
+    """What the search found for one question. Source ids and scores, not her words.
+
+    found_by (optional) says, for each result, whether it came from her own
+    words, the rewrite (rag/rewrite.py) or both.
+    """
+    rows = [{"source_id": p.source_id, "heading": p.heading, "score": p.score} for p in results]
+    for row, how in zip(rows, found_by or []):
+        row["found_by"] = how
     return log_event(
         "search",
         session,
@@ -156,7 +164,8 @@ def log_search(session: str, question: str, results: list, ms: float, min_score:
         n_results=len(results),
         not_covered=not results,
         top_score=results[0].score if results else None,
-        results=[{"source_id": p.source_id, "heading": p.heading, "score": p.score} for p in results],
+        rewritten=rewritten,
+        results=rows,
         min_score=min_score,
         ms=ms,
         question_text=question,  # dropped unless log_question_text = true

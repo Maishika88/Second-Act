@@ -42,6 +42,7 @@ from intake.data_note import SHORT, data_note
 from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
 from observability.events import log_claude_call, log_event, log_intake_answer, log_search, timed
 from rag.answer import cited_sources, messages_for_claude, search_query
+from rag.rewrite import fused_search, rewrite_query
 from rag.search import Passage, default_index
 
 ROOT = Path(__file__).parent
@@ -282,14 +283,28 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 1. Retrieve: the best passages from our official sources for her question.
+    # 1. Rewrite: a small fast model turns her words into official words
+    #    ("mat leave" -> "pregnancy leave parental leave"). See rag/rewrite.py.
+    rewrite = None
+    rw = SETTINGS.get("rewrite", {})
+    if rw.get("enabled"):
+        with timed() as t:
+            rewrite, rw_response, rw_error = rewrite_query(
+                client, prompt, earlier, rw["model"], rw["max_tokens"]
+            )
+        log_claude_call(state.session_id, rw["model"], t.ms, response=rw_response, error=rw_error)
+
+    # 2. Retrieve: search her words AND the rewrite, combine the two lists by
+    #    rank. If the rewrite failed, this searches her words only, as before.
     index = default_index()
     query = search_query(prompt, earlier)
     with timed() as t:
-        passages = index.search(query, k=SETTINGS["rag"]["passages"])
-    log_search(state.session_id, query, passages, t.ms, index.min_score)
+        found = fused_search(index, query, rewrite, k=SETTINGS["rag"]["passages"])
+    passages = [p for p, _ in found]
+    log_search(state.session_id, query, passages, t.ms, index.min_score,
+               found_by=[how for _, how in found], rewritten=rewrite is not None)
 
-    # 2. Generate: Claude answers from those passages and cites them as [1], [2].
+    # 3. Generate: Claude answers from those passages and cites them as [1], [2].
     with st.chat_message("assistant"):
         model = SETTINGS["model"]["name"]
         with timed() as t:  # measures how long Claude takes
@@ -310,7 +325,7 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
         else:
             reply = f"Sorry, something went wrong talking to Claude: {error}"
         st.markdown(reply)
-        # 3. Show only the sources the answer actually cited.
+        # 4. Show only the sources the answer actually cited.
         sources = source_rows(cited_sources(reply, passages)) if error is None else []
         show_sources(sources)
 

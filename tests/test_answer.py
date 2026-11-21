@@ -151,6 +151,8 @@ class WholeAppTests(unittest.TestCase):
             self.at.chat_input[0].set_value("Is engineering a regulated profession in Ontario?").run()
 
         self.assertFalse(self.at.exception)
+        # Two calls: the quick rewrite (small model), then the answer.
+        self.assertEqual([c["model"] for c in FakeClaude.sent], ["claude-haiku-5-5", "claude-sonnet-5-5"])
         # Claude was sent the sources with her question, and our citation rules.
         last = FakeClaude.sent[-1]
         self.assertIn("<sources>", last["messages"][-1]["content"])
