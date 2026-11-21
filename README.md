@@ -2,7 +2,7 @@
 
 AI prototype that helps women in Ontario returning to work after caregiving, migration or a career pause turn a few questions into a 90-day plan, with answers cited from official sources. Built with Claude, RAG and Streamlit.
 
-**Status:** Week 2. The app opens with a short intake (buttons, no API key needed), then a chat with Claude that knows her answers. Search over 18 official sources works. Cited answers, the 90-day plan and the trust panel come next.
+**Status:** Week 3. The app opens with a short intake (buttons, no API key needed), then a chat with Claude that knows her answers. Each question is searched against 18 official sources, and Claude answers from those passages with numbered citations, or says the sources don't cover it and points to an official service. The 90-day plan and the trust panel come next.
 
 ## What's in the repo
 
@@ -10,7 +10,7 @@ AI prototype that helps women in Ontario returning to work after caregiving, mig
 | --- | --- |
 | `app.py` | The Streamlit app |
 | `intake/` | The intake questions (`questions.py`) and the logic that picks the next one (`flow.py`) |
-| `rag/` | Search over the saved sources, the glossary and the scoring script |
+| `rag/` | Search over the saved sources (`search.py`), cited answers (`answer.py`), the glossary and the scoring script |
 | `settings.toml` | Model and app settings, kept out of the code |
 | `prompts/` | Instructions that shape how Claude replies |
 | `sources/` | The list of official sources and their saved text |
@@ -35,7 +35,7 @@ You need Python 3.11 or newer, Git, and a Claude API key from console.anthropic.
      ```
    - Windows (PowerShell):
      ```
-     py -m venv .venv
+     python -m venv .venv
      .venv\Scripts\Activate.ps1
      pip install -r requirements.txt
      ```

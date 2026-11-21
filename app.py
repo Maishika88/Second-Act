@@ -7,8 +7,10 @@ Run it from the project folder:
 Two parts, in order:
 1. Intake: a short getting-to-know-you chat with buttons (no API key needed).
    The questions live in intake/questions.py and the logic in intake/flow.py.
-2. Chat with Claude, which now also gets her intake answers (needs the API key).
-Later steps add the 90-day plan, cited answers and the trust panel.
+2. Chat with Claude, which gets her intake answers and, for each question,
+   the best passages from our official sources, so its answers cite them
+   (needs the API key). See rag/answer.py for how that works.
+Later steps add the 90-day plan and the trust panel.
 
 How Streamlit runs this file: from top to bottom, every time she clicks or
 types. Anything that must survive between those reruns (her answers) is kept
@@ -38,8 +40,9 @@ from intake.flow import (
 )
 from intake.data_note import SHORT, data_note
 from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
-from observability.events import log_claude_call, log_event, log_intake_answer, timed
-from rag.search import default_index
+from observability.events import log_claude_call, log_event, log_intake_answer, log_search, timed
+from rag.answer import cited_sources, messages_for_claude, search_query
+from rag.search import Passage, default_index
 
 ROOT = Path(__file__).parent
 SETTINGS = tomllib.loads((ROOT / "settings.toml").read_text())
@@ -247,15 +250,46 @@ system = SYSTEM_PROMPT + "\n\n" + profile_for_claude(profile)
 if name:
     system += f"\n\nHer first name: {name}"
 
+
+def show_sources(sources: list[dict]) -> None:
+    """The official pages an answer cited, with their dates, under the answer."""
+    if not sources:
+        return
+    with st.expander(f"Sources used ({len(sources)})"):
+        for s in sources:
+            st.markdown(f"**[{s['n']}]** [{s['title']}]({s['url']}), {s['heading']}")
+            st.caption(s["dates"])
+
+
+def source_rows(cited: list[tuple[int, Passage]]) -> list[dict]:
+    """What to keep about each cited passage, so it still shows after a rerun."""
+    rows = []
+    for n, p in cited:
+        updated = f"Page updated {p.page_updated}. " if p.page_updated != "not shown" else ""
+        rows.append({"n": n, "title": p.title, "url": p.url, "heading": p.heading,
+                     "dates": f"{updated}Checked {p.retrieved}."})
+    return rows
+
+
 for msg in state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
+        show_sources(msg.get("sources", []))
 
 if prompt := st.chat_input("Ask me anything about getting back to work"):
+    earlier = [m["content"] for m in state.messages if m["role"] == "user"]
     state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
+    # 1. Retrieve: the best passages from our official sources for her question.
+    index = default_index()
+    query = search_query(prompt, earlier)
+    with timed() as t:
+        passages = index.search(query, k=SETTINGS["rag"]["passages"])
+    log_search(state.session_id, query, passages, t.ms, index.min_score)
+
+    # 2. Generate: Claude answers from those passages and cites them as [1], [2].
     with st.chat_message("assistant"):
         model = SETTINGS["model"]["name"]
         with timed() as t:  # measures how long Claude takes
@@ -264,7 +298,7 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
                     model=model,
                     max_tokens=SETTINGS["model"]["max_tokens"],
                     system=system,
-                    messages=state.messages,
+                    messages=messages_for_claude(state.messages, passages),
                 )
                 error = None
             except anthropic.APIError as err:
@@ -276,5 +310,8 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
         else:
             reply = f"Sorry, something went wrong talking to Claude: {error}"
         st.markdown(reply)
+        # 3. Show only the sources the answer actually cited.
+        sources = source_rows(cited_sources(reply, passages)) if error is None else []
+        show_sources(sources)
 
-    state.messages.append({"role": "assistant", "content": reply})
+    state.messages.append({"role": "assistant", "content": reply, "sources": sources})

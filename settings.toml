@@ -10,6 +10,9 @@ max_tokens = 1024            # longest reply allowed
 [app]
 title = "Second Act"
 
+[rag]
+passages = 5   # how many source passages Claude gets for each question
+
 [observability]
 enabled = true                 # write the event log (logs/events.jsonl, never uploaded)
 log_file = "logs/events.jsonl"
