@@ -64,6 +64,8 @@ class PersonaSearchTests(unittest.TestCase):
         "amara": {"esa-parental-leave", "childcare-agreement"},
         "lin": {"jobbank-newcomers", "work-in-profession", "esa-job-postings"},
         "joy": {"better-jobs-ontario", "micro-credentials"},
+        "nadia": {"esa-parental-leave", "childcare-agreement", "ei-maternity-parental"},
+        "rosa": {"employment-ontario", "better-jobs-ontario"},
     }
 
     def test_each_persona_gets_her_key_pages(self):

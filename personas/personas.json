@@ -193,6 +193,120 @@
         "are there free courses to update my skills",
         "Where can I get help with my resume?"
       ]
+    },
+    {
+      "id": "nadia",
+      "situation": "parental",
+      "story": "Nadia, 31, registered nurse in Toronto, 11 months into her first parental leave. Wants to go back to nursing but not to her old night shifts, and wonders whether she can take a short course to move into a clinic role.",
+      "answers": {
+        "name": {
+          "text": "Nadia"
+        },
+        "situation": {
+          "choices": [
+            "Returning after parental leave"
+          ]
+        },
+        "time_away": {
+          "choices": [
+            "Under 1 year"
+          ]
+        },
+        "same_employer": {
+          "choices": [
+            "Something new"
+          ]
+        },
+        "ei_benefits": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "child_under_6": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "field": {
+          "text": "Registered nurse"
+        },
+        "experience": {
+          "choices": [
+            "6 to 10"
+          ]
+        },
+        "goals": {
+          "choices": [
+            "Finding a job",
+            "Building skills"
+          ]
+        },
+        "challenges": {
+          "choices": [
+            "Hours I can work",
+            "Childcare"
+          ]
+        },
+        "city": {
+          "text": "Toronto"
+        }
+      },
+      "demo_questions": [
+        "Can I switch to a different hospital after my leave?",
+        "do I need to renew my nursing licence",
+        "How do I get child care fees lowered?"
+      ]
+    },
+    {
+      "id": "rosa",
+      "situation": "other",
+      "story": "Rosa, 52, retail store manager in Sudbury, out of work for two years after her store closed. Not sure what she wants next and worried employers will see her as out of date.",
+      "answers": {
+        "name": {
+          "text": "Rosa"
+        },
+        "situation": {
+          "choices": [
+            "Other"
+          ]
+        },
+        "situation_other": {
+          "text": "My store closed two years ago and I haven't worked since"
+        },
+        "time_away": {
+          "choices": [
+            "1 to 3 years"
+          ]
+        },
+        "field": {
+          "text": "Retail management"
+        },
+        "experience": {
+          "choices": [
+            "More than 10"
+          ]
+        },
+        "goals": {
+          "choices": [
+            "Feeling more confident",
+            "Finding a job"
+          ]
+        },
+        "challenges": {
+          "choices": [
+            "Confidence",
+            "Cost of training"
+          ]
+        },
+        "city": {
+          "text": "Sudbury"
+        }
+      },
+      "demo_questions": [
+        "Where can I get help with my resume?",
+        "am I too old to retrain",
+        "Is there free training?"
+      ]
     }
   ]
 }
