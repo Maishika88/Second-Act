@@ -121,7 +121,7 @@ Each step:
 
 Also:
 - "intro": two warm sentences to her, by first name if we have it, acknowledging her situation and what this plan focuses on.
-- "check_in": one short question about what she'd like to adjust.
+- "check_in": one short question, to her, about the whole 90-day plan: whether the three stages and the pace over the next three months feel right, or which part she'd like to change. Never ask about "this week" or "your week": this is a three-month plan.
 - Don't promise outcomes. Don't give legal, financial or immigration advice. Community programs in <resources> marked as being for women with low incomes: say "if you're eligible"."""
 
 
