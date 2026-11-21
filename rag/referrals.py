@@ -1,6 +1,8 @@
 """Official services to refer her to when our sources don't cover her question.
 
-This is the ONE list of referrals in the app. It is used in two places:
+This is the ONE list of referrals in the app. The services themselves live in
+resources/resources.csv (rows of kind "service"), next to every other vetted
+resource; this file reads them from there. It is used in two places:
 - prompts: Claude's instructions list these services, and Claude may refer her
   only to them (see referral_lines()).
 - the app: when no source passage is found (for example, an off-topic
@@ -17,11 +19,13 @@ Rules for adding a service:
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlparse
 
 # Government and publicly funded sites we allow links to.
-OFFICIAL_DOMAINS = ("ontario.ca", "canada.ca", "hrlsc.on.ca", "211ontario.ca")
+OFFICIAL_DOMAINS = ("ontario.ca", "gov.on.ca", "canada.ca", "jobbank.gc.ca", "hrlsc.on.ca", "211ontario.ca")
 
 
 @dataclass(frozen=True)
@@ -32,20 +36,17 @@ class Referral:
     url: str
 
 
-REFERRALS = [
-    Referral("Leaves, pay and rights at work", "Ontario Employment Standards Information Centre",
-             "1-800-531-5551", "https://www.ontario.ca/document/your-guide-employment-standards-act-0"),
-    Referral("Employment Insurance (EI) benefits", "Service Canada",
-             "1-800-206-7218", "https://www.canada.ca/en/services/benefits/ei.html"),
-    Referral("Job search help, training and career services", "Employment Ontario",
-             "1-800-387-5656", "https://www.ontario.ca/page/employment-ontario"),
-    Referral("Discrimination at work, including family status", "Human Rights Legal Support Centre",
-             "1-866-625-5179", "https://www.hrlsc.on.ca"),
-    Referral("Immigration, citizenship and sponsorship", "Immigration, Refugees and Citizenship Canada (IRCC)",
-             "", "https://www.canada.ca/en/immigration-refugees-citizenship.html"),
-    Referral("Anything else, including local community services", "211 Ontario",
-             "dial 2-1-1", "https://211ontario.ca"),
-]
+RESOURCES_CSV = Path(__file__).resolve().parent.parent / "resources" / "resources.csv"
+
+
+def _load_services() -> list[Referral]:
+    """The official phone-line services: rows of kind "service" in resources/resources.csv."""
+    with RESOURCES_CSV.open(encoding="utf-8", newline="") as f:
+        return [Referral(r["for_what"], r["name"], r["phone"], r["url"])
+                for r in csv.DictReader(f) if r["kind"] == "service"]
+
+
+REFERRALS = _load_services()
 
 
 def is_official(url: str) -> bool:

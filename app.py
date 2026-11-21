@@ -43,7 +43,8 @@ from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
 from observability.events import log_claude_call, log_event, log_plan, log_intake_answer, log_search, timed
 from rag.answer import cited_sources, messages_for_claude, search_query
 from plan.builder import build_plan, check_plan, cited_in_plan, gather_passages
-from rag.referrals import REFERRALS, referral_lines, referral_markdown
+from plan.resources import load_resources, resources_for
+from rag.referrals import referral_lines, referral_markdown
 from rag.rewrite import OFF_TOPIC, fused_search, rewrite_query
 from rag.search import Passage, default_index
 
@@ -290,21 +291,21 @@ state.setdefault("plan", None)  # the checked plan, or None before she asks
 state.setdefault("plan_sources", [])  # rows for the passages the plan cites
 state.setdefault("plan_changes", [])  # what she said changed, for "Update my plan"
 
-SERVICE_LINKS = {r.name: r for r in REFERRALS}
 
 
 def make_plan() -> None:
-    """Search, ask Claude, check every step, and keep the result in state."""
+    """Search, pick resources, ask Claude, check every step, and keep the result."""
     passages = gather_passages(default_index(), profile)
+    resources = resources_for(profile)
     settings = SETTINGS["plan"]
     with timed() as t:
-        raw, response, error = build_plan(client, system, passages, state.plan_changes, settings)
+        raw, response, error = build_plan(client, system, profile, passages, resources, state.plan_changes, settings)
     log_claude_call(state.session_id, settings["model"], t.ms, response=response, error=error)
     if error is not None:
         log_plan(state.session_id, ok=False, error=error, updated=bool(state.plan_changes))
         st.error("Sorry, I couldn't build your plan just now. Please try again in a moment.")
         return
-    checked, dropped = check_plan(raw, passages)
+    checked, dropped = check_plan(raw, passages, resources)
     n_steps = sum(len(stage["steps"]) for stage in checked["stages"])
     log_plan(state.session_id, ok=True, n_steps=n_steps, n_dropped=dropped,
              n_sources=len(passages), updated=bool(state.plan_changes))
@@ -312,18 +313,32 @@ def make_plan() -> None:
     state.plan_sources = source_rows([(n, passages[n - 1]) for n in cited_in_plan(checked)])
 
 
+def show_step(stage_i: int, step_i: int, step: dict) -> None:
+    """One step: a tick box, what to do first, how long, when it's done, and where to go."""
+    cites = "".join(f" [{n}]" for n in step["sources"])
+    st.checkbox(f"**{step['action']}**{cites}", key=f"done_{stage_i}_{step_i}")
+    lines = [
+        f"{step['why']}",
+        f"**Start with:** {step['first_task']} *({step['time']})*",
+        f"**Done when:** {step['done_when']}",
+    ]
+    resource = load_resources().get(step.get("resource", ""))
+    if resource:  # name, link and phone come from resources/resources.csv, never from AI
+        phone = f" · {resource.phone}" if resource.phone else ""
+        lines.append(f"**Where:** [{resource.name}]({resource.url}){phone}")
+    st.markdown("  \n".join(lines))
+
+
 def show_plan(plan: dict) -> None:
     st.markdown(plan["intro"])
-    for stage in plan["stages"]:
+    for i, stage in enumerate(plan["stages"]):
         st.markdown(f"#### {stage['days']}: {stage['focus']}")
-        for step in stage["steps"]:
-            cites = "".join(f" [{n}]" for n in step["sources"])
-            st.markdown(f"- **{step['action']}**{cites}  \n  {step['why']}")
-            service = SERVICE_LINKS.get(step["service"])
-            if service:  # fixed text from rag/referrals.py, never written by AI
-                phone = f" · {service.phone}" if service.phone else ""
-                st.caption(f"Contact: [{service.name}]({service.url}){phone}")
+        for j, step in enumerate(stage["steps"]):
+            show_step(i, j, step)
+        st.success(stage["milestone"])
     show_sources(state.plan_sources)
+    st.caption("Links and phone numbers come from official government pages, checked by Second Act. "
+               "Tick steps off as you go; your ticks stay in this browser tab only.")
     st.markdown(plan["check_in"])
 
 

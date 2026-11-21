@@ -6,13 +6,16 @@ Same RAG pattern as the chat (rag/answer.py), applied to a whole plan:
    one for her situation, one per challenge and goal she picked.
 2. gather_passages(): run those searches and keep the best passages
    (no duplicates, at most MAX_PASSAGES), numbered [1], [2], ...
-3. build_plan(): Claude writes the plan from those passages only, as
-   STRUCTURED DATA (PLAN_SCHEMA): three stages, each with a few steps, and each
-   step lists the passage numbers it relies on, or an official service.
+3. build_plan(): Claude writes the plan as STRUCTURED DATA (PLAN_SCHEMA):
+   three stages of small steps. It gets three things to build from:
+   - the passages, which it must cite for any program, right or benefit;
+   - the vetted resources for her (plan/resources.py), picked by id;
+   - the building blocks for her goals and situation (plan/tracks.py).
+   Each step has a first small task, the time it takes, a "done when"
+   finish line, and usually one resource (link and phone added by the app).
 4. check_plan(): code, not AI, checks every step. A step that cites a passage
-   we didn't give, or a service that isn't on our official list
-   (rag/referrals.py), is dropped. So the plan can't quietly point her to a
-   made-up program.
+   we didn't give, or a resource we didn't offer, is dropped. So the plan
+   can't quietly point her to a made-up program or website.
 
 Why structured data instead of free text: the app can lay every plan out the
 same way, check every citation in code (step 4), and offer a download later.
@@ -23,8 +26,9 @@ from __future__ import annotations
 import json
 
 from intake.flow import situation
+from plan.resources import Resource, resources_block
+from plan.tracks import tracks_block
 from rag.answer import sources_block
-from rag.referrals import REFERRALS
 from rag.search import Passage, SourceIndex
 
 MAX_PASSAGES = 10  # passages Claude may use for the plan
@@ -61,6 +65,21 @@ EXTRA_BY_SITUATION = {  # rights and benefits that matter most per situation
     "caregiving": "EI caregiving benefits",
 }
 
+STEP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "action": {"type": "string"},
+        "why": {"type": "string"},
+        "first_task": {"type": "string"},
+        "time": {"type": "string"},
+        "done_when": {"type": "string"},
+        "sources": {"type": "array", "items": {"type": "integer"}},
+        "resource": {"type": "string"},
+    },
+    "required": ["action", "why", "first_task", "time", "done_when", "sources", "resource"],
+    "additionalProperties": False,
+}
+
 PLAN_SCHEMA = {
     "type": "object",
     "properties": {
@@ -72,22 +91,10 @@ PLAN_SCHEMA = {
                 "properties": {
                     "days": {"type": "string", "enum": STAGES},
                     "focus": {"type": "string"},
-                    "steps": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "action": {"type": "string"},
-                                "why": {"type": "string"},
-                                "sources": {"type": "array", "items": {"type": "integer"}},
-                                "service": {"type": "string"},
-                            },
-                            "required": ["action", "why", "sources", "service"],
-                            "additionalProperties": False,
-                        },
-                    },
+                    "steps": {"type": "array", "items": STEP_SCHEMA},
+                    "milestone": {"type": "string"},
                 },
-                "required": ["days", "focus", "steps"],
+                "required": ["days", "focus", "steps", "milestone"],
                 "additionalProperties": False,
             },
         },
@@ -97,16 +104,25 @@ PLAN_SCHEMA = {
     "additionalProperties": False,
 }
 
-PLAN_INSTRUCTIONS = """Make her a personal 90-day plan for getting back to work.
+PLAN_INSTRUCTIONS = """Make her a personal, detailed 90-day plan for getting back to work. It should feel doable and give her real hope: small, concrete steps, not general advice.
 
-- Three stages, in order: "Days 1-30" (get ready), "Days 31-60" (build and apply), "Days 61-90" (act and follow up). Each stage has a short focus line and 3 or 4 steps.
-- Base it on what she told us in the intake: her situation, goals, challenges, field and experience. Address what she said is hard for her.
-- Each step is one concrete action she can take this month, written to her ("Update your resume..."), plus one short line on why it helps.
-- "sources": the numbers of the passages in <sources> that the step relies on. Any step that names a program, right, benefit, amount, rule or eligibility MUST list the passages that say so, and must say only what they say.
-- "service": if a step sends her to a service, use the exact name of one service from the official list in your instructions, otherwise "". Never name any other organization, website or phone number.
-- Practical steps (resume, networking, practising interviews, building confidence) need no sources: use [] and "".
-- "intro": one or two warm sentences to her, by first name if we have it. "check_in": one short question about what she'd like to adjust.
-- Don't promise outcomes. Don't give legal, financial or immigration advice."""
+Shape:
+- Three stages, in order: "Days 1-30" (get ready), "Days 31-60" (build and apply), "Days 61-90" (act and follow up). Each stage has a short "focus" line, 4 or 5 steps, and a "milestone": one sentence starting "By day 30, you'll have..." (or 60, 90) naming what she will have done.
+- Build the steps from <plan_building_blocks>: cover every track and the situation steps across the three stages. Make each one specific to her: her field, her experience, her city, her challenges.
+
+Each step:
+- "action": the step, written to her, specific ("Ask 2 former colleagues in marketing for a 20-minute call"), never vague ("Network more").
+- "why": one short line on how it helps her.
+- "first_task": the very first small thing she can do today or this week, in under 30 minutes, for example "Go to the Employment Ontario appointment page and book a counsellor near Hamilton".
+- "time": a realistic estimate for the first task, like "15 min" or "30 min".
+- "done_when": a clear finish line she can tick off, like "You have an appointment date".
+- "resource": the id of ONE resource from <resources> that helps with this step, or "" if none fits. Use resources often: most steps should have one. Never invent an id, and never write a link, website or phone number yourself; the app adds them from the resource.
+- "sources": the numbers of the passages in <sources> the step relies on. Any step that names a program, right, benefit, amount, rule or eligibility MUST list the passages that say so, and say only what they say. Use [] for practical steps.
+
+Also:
+- "intro": two warm sentences to her, by first name if we have it, acknowledging her situation and what this plan focuses on.
+- "check_in": one short question about what she'd like to adjust.
+- Don't promise outcomes. Don't give legal, financial or immigration advice. Community programs in <resources> marked as being for women with low incomes: say "if you're eligible"."""
 
 
 def _choices(profile: dict, key: str) -> list[str]:
@@ -149,16 +165,17 @@ def gather_passages(index: SourceIndex, profile: dict) -> list[Passage]:
     return passages[:MAX_PASSAGES]
 
 
-def plan_request(passages: list[Passage], changes: list[str]) -> str:
+def plan_request(profile: dict, passages: list[Passage], resources: list[Resource], changes: list[str]) -> str:
     """What we send Claude, after the system prompt (which already has her intake answers)."""
-    text = f"{sources_block(passages)}\n\n{PLAN_INSTRUCTIONS}"
+    text = "\n\n".join([sources_block(passages), resources_block(resources), tracks_block(profile), PLAN_INSTRUCTIONS])
     if changes:
         text += "\n\nSince her last plan, she told us this changed. Adjust the plan to fit:\n"
         text += "\n".join(f"- {c}" for c in changes)
     return text
 
 
-def build_plan(client, system: str, passages: list[Passage], changes: list[str], settings: dict):
+def build_plan(client, system: str, profile: dict, passages: list[Passage], resources: list[Resource],
+               changes: list[str], settings: dict):
     """Ask Claude for the plan. Returns (plan dict or None, response, error). Never raises."""
     response = None
     try:
@@ -166,7 +183,7 @@ def build_plan(client, system: str, passages: list[Passage], changes: list[str],
             model=settings["model"],
             max_tokens=settings["max_tokens"],
             system=system,
-            messages=[{"role": "user", "content": plan_request(passages, changes)}],
+            messages=[{"role": "user", "content": plan_request(profile, passages, resources, changes)}],
             # Structured output: Claude must reply with JSON matching PLAN_SCHEMA.
             extra_body={"output_config": {
                 "format": {"type": "json_schema", "schema": PLAN_SCHEMA},
@@ -179,21 +196,23 @@ def build_plan(client, system: str, passages: list[Passage], changes: list[str],
         return None, response, err
 
 
-def check_plan(plan: dict, passages: list[Passage]) -> tuple[dict, int]:
-    """Drop any step that cites a passage we didn't give or an unofficial service.
+def check_plan(plan: dict, passages: list[Passage], resources: list[Resource]) -> tuple[dict, int]:
+    """Drop any step that cites a passage we didn't give or a resource we didn't offer.
 
     Returns (checked plan, number of steps dropped). Stages are put in order
-    and an empty stage is removed.
+    and an empty stage is removed. This is code, not AI: it can't be talked
+    out of the rule.
     """
-    official = {r.name for r in REFERRALS}
+    offered = {r.id for r in resources}
     dropped = 0
     stages = []
-    for stage in sorted(plan.get("stages", []), key=lambda s: STAGES.index(s["days"]) if s.get("days") in STAGES else 9):
+    order = {d: i for i, d in enumerate(STAGES)}
+    for stage in sorted(plan.get("stages", []), key=lambda s: order.get(s.get("days"), 9)):
         steps = []
         for step in stage.get("steps", []):
             cited = step.get("sources", [])
-            service = step.get("service", "")
-            if any(not (1 <= n <= len(passages)) for n in cited) or (service and service not in official):
+            resource = step.get("resource", "")
+            if any(not (1 <= n <= len(passages)) for n in cited) or (resource and resource not in offered):
                 dropped += 1
                 continue
             steps.append({**step, "sources": sorted(set(cited))})

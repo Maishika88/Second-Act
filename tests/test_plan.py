@@ -47,8 +47,14 @@ def passage(n: int) -> Passage:
                    f"Heading {n}", f"Text {n}.")
 
 
-def step(action="Do a thing", sources=(), service=""):
-    return {"action": action, "why": "It helps.", "sources": list(sources), "service": service}
+def step(action="Do a thing", sources=(), resource=""):
+    return {"action": action, "why": "It helps.", "first_task": "Open the page", "time": "15 min",
+            "done_when": "You have a date", "sources": list(sources), "resource": resource}
+
+
+def offered(*ids):
+    from plan.resources import load_resources
+    return [load_resources()[i] for i in ids]
 
 
 class PersonaSearchTests(unittest.TestCase):
@@ -99,22 +105,25 @@ class CheckPlanTests(unittest.TestCase):
 
     def test_good_steps_are_kept(self):
         raw = self.plan({"days": "Days 1-30", "focus": "Get ready", "steps": [
-            step(sources=[2, 1, 2]), step("Call them", service="Employment Ontario"), step("Update resume")]})
-        checked, dropped = check_plan(raw, [passage(1), passage(2)])
+            step(sources=[2, 1, 2]), step("Call them", resource="eo-appointment"), step("Update resume")]})
+        checked, dropped = check_plan(raw, [passage(1), passage(2)], offered("eo-appointment"))
         self.assertEqual(dropped, 0)
         self.assertEqual(checked["stages"][0]["steps"][0]["sources"], [1, 2])  # sorted, no repeats
         self.assertEqual(cited_in_plan(checked), [1, 2])
 
     def test_a_step_citing_a_passage_we_did_not_give_is_dropped(self):
         raw = self.plan({"days": "Days 1-30", "focus": "f", "steps": [step(sources=[3]), step(sources=[0]), step()]})
-        checked, dropped = check_plan(raw, [passage(1), passage(2)])
+        checked, dropped = check_plan(raw, [passage(1), passage(2)], [])
         self.assertEqual(dropped, 2)
         self.assertEqual(len(checked["stages"][0]["steps"]), 1)
 
-    def test_a_step_naming_an_unofficial_service_is_dropped(self):
-        raw = self.plan({"days": "Days 1-30", "focus": "f", "steps": [step(service="Best Jobs Agency Inc."), step()]})
-        checked, dropped = check_plan(raw, [])
-        self.assertEqual(dropped, 1)
+    def test_a_step_naming_a_resource_we_did_not_offer_is_dropped(self):
+        raw = self.plan({"days": "Days 1-30", "focus": "f", "steps": [
+            step(resource="best-jobs-agency-inc"),  # made up
+            step(resource="geo"),  # real, but not offered for this plan
+            step(resource="eo-appointment"), step()]})
+        checked, dropped = check_plan(raw, [], offered("eo-appointment"))
+        self.assertEqual(dropped, 2)
 
     def test_stages_are_ordered_and_empty_ones_removed(self):
         raw = self.plan(
@@ -122,14 +131,15 @@ class CheckPlanTests(unittest.TestCase):
             {"days": "Days 31-60", "focus": "b", "steps": [step(sources=[9])]},  # all dropped
             {"days": "Days 1-30", "focus": "a", "steps": [step()]},
         )
-        checked, _ = check_plan(raw, [passage(1)])
+        checked, _ = check_plan(raw, [passage(1)], [])
         self.assertEqual([s["days"] for s in checked["stages"]], ["Days 1-30", "Days 61-90"])
 
 
 GOOD_PLAN = {
     "intro": "Hi Lin, here is a plan built around your engineering experience.",
     "stages": [
-        {"days": d, "focus": f"Focus {i}", "steps": [step(f"Step {i}a", sources=[1]), step(f"Step {i}b")]}
+        {"days": d, "focus": f"Focus {i}", "milestone": f"By day {30 * i}, you'll have done {i}.",
+         "steps": [step(f"Step {i}a", sources=[1]), step(f"Step {i}b", resource="reg-professional-engineers-ontario")]}
         for i, d in enumerate(STAGES, 1)
     ],
     "check_in": "Would you like to adjust anything?",
@@ -153,22 +163,25 @@ class BuildPlanTests(unittest.TestCase):
 
     def test_asks_for_structured_output_with_sources_and_returns_the_plan(self):
         client = fake_client(json.dumps(GOOD_PLAN))
-        plan, _, error = build_plan(client, "system", [passage(1)], [], self.SETTINGS)
+        plan, _, error = build_plan(client, "system", {}, [passage(1)], offered("geo"), [], self.SETTINGS)
         self.assertIsNone(error)
         self.assertEqual(plan, GOOD_PLAN)
         sent = client.sent[0]
         self.assertEqual(sent["extra_body"]["output_config"]["format"]["schema"], PLAN_SCHEMA)
-        self.assertIn("[1] Title 1 > Heading 1", sent["messages"][0]["content"])
+        content = sent["messages"][0]["content"]
+        self.assertIn("[1] Title 1 > Heading 1", content)
+        self.assertIn("- geo: Global Experience Ontario.", content)
+        self.assertIn("<plan_building_blocks>", content)
 
     def test_changes_she_told_us_are_included(self):
-        text = plan_request([passage(1)], ["I found part-time childcare"])
+        text = plan_request({}, [passage(1)], [], ["I found part-time childcare"])
         self.assertIn("- I found part-time childcare", text)
 
     def test_bad_json_or_an_error_gives_no_plan_and_does_not_raise(self):
-        plan, _, error = build_plan(fake_client("not json"), "s", [], [], self.SETTINGS)
+        plan, _, error = build_plan(fake_client("not json"), "s", {}, [], [], [], self.SETTINGS)
         self.assertIsNone(plan)
         self.assertIsNotNone(error)
-        plan, _, error = build_plan(fake_client(error=TimeoutError()), "s", [], [], self.SETTINGS)
+        plan, _, error = build_plan(fake_client(error=TimeoutError()), "s", {}, [], [], [], self.SETTINGS)
         self.assertIsNone(plan)
         self.assertIsInstance(error, TimeoutError)
 
@@ -215,6 +228,11 @@ class WholeAppPlanTests(unittest.TestCase):
         self.assertEqual(headings, [f"#### {d}: Focus {i}" for i, d in enumerate(STAGES, 1)])
         self.assertEqual(at.session_state["plan"]["intro"], GOOD_PLAN["intro"])
         self.assertTrue(any(e.label.startswith("Sources used") for e in at.expander))
+        self.assertEqual(len(at.checkbox), 6)  # a tick box per step
+        page = " ".join(m.value for m in at.markdown)
+        self.assertIn("**Start with:** Open the page *(15 min)*", page)
+        self.assertIn("[Professional Engineers Ontario](http://www.peo.on.ca/)", page)  # from the CSV
+        self.assertEqual([x.value for x in at.success][:1], ["By day 30, you'll have done 1."])
         log = (Path(self.tmp.name) / "events.jsonl").read_text()
         self.assertIn('"event": "plan"', log)
         self.assertNotIn("Civil engineering", log)  # her answers never reach the log
