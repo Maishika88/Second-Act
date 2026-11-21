@@ -13,6 +13,13 @@ title = "Second Act"
 [rag]
 passages = 5   # how many source passages Claude gets for each question
 
+[plan]
+# The 90-day plan (plan/builder.py). Same model as the chat; medium effort
+# keeps it to about 15 seconds. Plans are longer than chat replies.
+model = "claude-sonnet-5-5"
+max_tokens = 12000
+effort = "medium"
+
 [rewrite]
 # Before searching, a small fast model rewrites her question in official words
 # (fixes typos, spells out "mat leave"). See rag/rewrite.py. Set enabled = false

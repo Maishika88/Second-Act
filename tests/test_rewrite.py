@@ -114,6 +114,13 @@ class RewriteQueryTests(unittest.TestCase):
         self.assertIsNone(phrase)
 
 
+    def test_chatter_before_the_phrase_is_removed(self):
+        # Seen in Tiny's run on Nov 21 (question H5).
+        for reply in ["Likely about job protection after leave. Search phrase: job-protected leave reinstatement",
+                      "Likely about job protection after leave. Search phrase:\njob-protected leave reinstatement"]:
+            phrase, _, _ = rewrite_query(fake_client(reply), "q", [], "m", 1024)
+            self.assertEqual(phrase, "job-protected leave reinstatement", reply)
+
     def test_none_means_off_topic(self):
         for reply in ["NONE", "None.", "none"]:
             phrase, _, _ = rewrite_query(fake_client(reply), "best pizza in Toronto?", [], "m", 1024)

@@ -2,7 +2,7 @@
 
 AI prototype that helps women in Ontario returning to work after caregiving, migration or a career pause turn a few questions into a 90-day plan, with answers cited from official sources. Built with Claude, RAG and Streamlit.
 
-**Status:** Week 3. The app opens with a short intake (buttons, no API key needed), then a chat with Claude that knows her answers. Each question is searched against 18 official sources, and Claude answers from those passages with numbered citations, or says the sources don't cover it and points to an official service. The 90-day plan and the trust panel come next.
+**Status:** Week 3. The app opens with a short intake (buttons, no API key needed). She can then make a personal 90-day plan, built from her answers and 18 official sources, with every program or right cited and checked in code. In the chat, each question is rewritten in official words, searched, and answered with numbered citations; off-topic questions get "not covered" and a list of official services. The trust panel comes next.
 
 ## What's in the repo
 
@@ -10,6 +10,8 @@ AI prototype that helps women in Ontario returning to work after caregiving, mig
 | --- | --- |
 | `app.py` | The Streamlit app |
 | `intake/` | The intake questions (`questions.py`) and the logic that picks the next one (`flow.py`) |
+| `plan/` | The 90-day plan: searches from her answers, the structured plan, and the citation check (`builder.py`) |
+| `resources/` | The vetted resource list: official services, government finders and tools, regulators and government-funded community programs, each with the official page that vouches for it |
 | `rag/` | Search over the saved sources (`search.py`), cited answers (`answer.py`), the glossary and the scoring script |
 | `settings.toml` | Model and app settings, kept out of the code |
 | `prompts/` | Instructions that shape how Claude replies |

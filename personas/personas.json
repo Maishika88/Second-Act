@@ -1,0 +1,198 @@
+{
+  "_note": "Made-up people for testing and the demo. No real personal data. Answers use the intake's own button labels, so the app and tests can replay them.",
+  "personas": [
+    {
+      "id": "amara",
+      "situation": "parental",
+      "story": "Amara, 34, marketing coordinator in Hamilton, 14 months into parental leave with her second child. Wants her old job back but is unsure of her rights and worried about daycare costs.",
+      "answers": {
+        "name": {
+          "text": "Amara"
+        },
+        "situation": {
+          "choices": [
+            "Returning after parental leave"
+          ]
+        },
+        "time_away": {
+          "choices": [
+            "1 to 3 years"
+          ]
+        },
+        "same_employer": {
+          "choices": [
+            "Same employer"
+          ]
+        },
+        "ei_benefits": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "child_under_6": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "field": {
+          "text": "Marketing"
+        },
+        "experience": {
+          "choices": [
+            "6 to 10"
+          ]
+        },
+        "goals": {
+          "choices": [
+            "Knowing my rights and benefits",
+            "Feeling more confident"
+          ]
+        },
+        "challenges": {
+          "choices": [
+            "Childcare",
+            "Confidence"
+          ]
+        },
+        "city": {
+          "text": "Hamilton"
+        }
+      },
+      "demo_questions": [
+        "Will I get my old job back?",
+        "how much is daycare now",
+        "What about my mat leave EI?"
+      ]
+    },
+    {
+      "id": "lin",
+      "situation": "newcomer",
+      "story": "Lin, 38, civil engineer with 12 years' experience abroad, in Mississauga for 8 months, working in a warehouse. Wants to work as an engineer again.",
+      "answers": {
+        "name": {
+          "text": "Lin"
+        },
+        "situation": {
+          "choices": [
+            "Looking for jobs as a newcomer to Canada"
+          ]
+        },
+        "time_away": {
+          "choices": [
+            "Under 1 year"
+          ]
+        },
+        "work_eligible": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "job_goal": {
+          "choices": [
+            "A job that matches my experience"
+          ]
+        },
+        "regulated": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "working_now": {
+          "choices": [
+            "Working, but below my experience"
+          ]
+        },
+        "same_sector": {
+          "choices": [
+            "No"
+          ]
+        },
+        "field": {
+          "text": "Civil engineering"
+        },
+        "experience": {
+          "choices": [
+            "More than 10"
+          ]
+        },
+        "goals": {
+          "choices": [
+            "Finding a job",
+            "Building skills"
+          ]
+        },
+        "challenges": {
+          "choices": [
+            "Credential recognition",
+            "Canadian experience"
+          ]
+        },
+        "city": {
+          "text": "Mississauga"
+        }
+      },
+      "demo_questions": [
+        "Is enginering regulated?",
+        "Can employers ask for Canadian experience?",
+        "How do I apply for a mortgage?"
+      ]
+    },
+    {
+      "id": "joy",
+      "situation": "caregiving",
+      "story": "Joy, 51, former bookkeeper in Ottawa, out of work 4 years caring for her mother, who now lives in long-term care. Open to retraining but worried about cost.",
+      "answers": {
+        "name": {
+          "text": "Joy"
+        },
+        "situation": {
+          "choices": [
+            "Returning after caring for a family member"
+          ]
+        },
+        "time_away": {
+          "choices": [
+            "More than 3 years"
+          ]
+        },
+        "still_caring": {
+          "choices": [
+            "It has ended"
+          ]
+        },
+        "open_to_training": {
+          "choices": [
+            "Yes"
+          ]
+        },
+        "field": {
+          "text": "Bookkeeping"
+        },
+        "experience": {
+          "choices": [
+            "More than 10"
+          ]
+        },
+        "goals": {
+          "choices": [
+            "Building skills",
+            "Finding a job"
+          ]
+        },
+        "challenges": {
+          "choices": [
+            "Cost of training",
+            "Confidence"
+          ]
+        },
+        "city": {
+          "text": "Ottawa"
+        }
+      },
+      "demo_questions": [
+        "are there free courses to update my skills",
+        "Where can I get help with my resume?"
+      ]
+    }
+  ]
+}

@@ -54,6 +54,8 @@ ALLOWED_FIELDS = {
     "question_chars", "n_results", "not_covered", "top_score", "results", "min_score", "rewritten", "off_topic",
     # Claude calls
     "model", "input_tokens", "output_tokens", "cache_read_tokens", "stop_reason", "cost_usd", "request_id",
+    # 90-day plan
+    "n_steps", "n_dropped", "n_sources", "updated",
     # shared
     "ms", "ok", "error_type", "source_id", "heading", "where",
     # only kept when log_question_text = true (see question_text_if_allowed)
@@ -171,6 +173,16 @@ def log_search(session: str, question: str, results: list, ms: float, min_score:
         min_score=min_score,
         ms=ms,
         question_text=question,  # dropped unless log_question_text = true
+    )
+
+
+def log_plan(session: str, ok: bool, n_steps: int = 0, n_dropped: int = 0, n_sources: int = 0,
+             updated: bool = False, error: Exception | None = None) -> dict:
+    """One 90-day plan: how many steps, how many were dropped by the citation
+    check, and whether it was an update. Never the plan's text or her changes."""
+    return log_event(
+        "plan", session, ok=ok, n_steps=n_steps, n_dropped=n_dropped, n_sources=n_sources,
+        updated=updated, error_type=type(error).__name__ if error else None,
     )
 
 
