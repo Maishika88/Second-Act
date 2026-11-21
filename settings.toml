@@ -20,6 +20,10 @@ passages = 5   # how many source passages Claude gets for each question
 enabled = true
 model = "claude-haiku-5-5"
 max_tokens = 1024
+# Off-topic gate: when the rewrite says none of our sources are about her
+# question (for example, mortgages), search nothing, so Claude says "not
+# covered" and the app shows the official referral list. Set false to turn off.
+off_topic_gate = true
 
 [observability]
 enabled = true                 # write the event log (logs/events.jsonl, never uploaded)

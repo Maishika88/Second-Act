@@ -94,7 +94,7 @@ def rewrite_search_fn(index):
 
     import anthropic
 
-    from rag.rewrite import fused_search, rewrite_query
+    from rag.rewrite import OFF_TOPIC, fused_search, rewrite_query
 
     root = Path(__file__).resolve().parent.parent
     settings = tomllib.loads((root / "settings.toml").read_text())["rewrite"]
@@ -111,6 +111,8 @@ def rewrite_search_fn(index):
             print(f"   rewrite failed ({type(error).__name__}), searching her words only")
         else:
             print(f"   {question[:60]!r:<64} -> {rewrite!r}")
+        if rewrite == OFF_TOPIC and settings.get("off_topic_gate"):
+            return []  # the app searches nothing for off-topic questions
         return [p for p, _ in fused_search(index, question, rewrite, k=3)]
 
     return search_fn

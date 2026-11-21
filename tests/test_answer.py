@@ -94,14 +94,18 @@ class FakeClaude:
     """Stands in for anthropic.Anthropic. Remembers what it was sent; replies citing [1]."""
 
     sent: list = []
+    rewrite_reply = None  # set to "NONE" to make the rewrite call say off-topic
 
     def __init__(self, *args, **kwargs):
         self.messages = SimpleNamespace(create=self.create)
 
     def create(self, **kwargs):
         FakeClaude.sent.append(kwargs)
+        text = "Yes, it is regulated [1]. What would help next?"
+        if FakeClaude.rewrite_reply and kwargs["model"] == "claude-haiku-5-5":
+            text = FakeClaude.rewrite_reply
         return SimpleNamespace(
-            content=[SimpleNamespace(type="text", text="Yes, it is regulated [1]. What would help next?")],
+            content=[SimpleNamespace(type="text", text=text)],
             usage=SimpleNamespace(input_tokens=1500, output_tokens=60, cache_read_input_tokens=0),
             stop_reason="end_turn",
             _request_id="req_fake",
@@ -115,6 +119,7 @@ class WholeAppTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         os.environ["SECOND_ACT_LOG_FILE"] = str(Path(self.tmp.name) / "events.jsonl")
         FakeClaude.sent = []
+        FakeClaude.rewrite_reply = None
 
     def tearDown(self):
         os.environ.pop("SECOND_ACT_LOG_FILE", None)
@@ -129,25 +134,28 @@ class WholeAppTests(unittest.TestCase):
         next(b for b in at.button if b.label == "Continue").click()
         at.run()
 
+    def finish_intake(self):
+        self.at = AppTest.from_file("../app.py", default_timeout=30)
+        self.at.secrets["ANTHROPIC_API_KEY"] = "not-a-real-key"
+        self.at.run()
+        self.submit(text="Ada")
+        self.submit(pick="Looking for jobs as a newcomer to Canada")
+        self.submit(pick="1 to 3 years")
+        self.submit(pick="Yes")
+        self.submit(pick="A job that matches my experience")
+        self.submit(pick="Yes")
+        self.submit(pick="Not working")
+        self.submit(text="Engineering")
+        self.submit(pick="More than 10")
+        self.submit(pick=["Finding a job"])
+        self.submit(pick=["Credential recognition"])
+        self.submit(text="Toronto")
+        next(b for b in self.at.button if b.label == "Yes, that's right").click()
+        self.at.run()
+
     def test_question_gets_sources_and_shows_the_cited_one(self):
         with mock.patch("anthropic.Anthropic", FakeClaude):
-            self.at = AppTest.from_file("../app.py", default_timeout=30)
-            self.at.secrets["ANTHROPIC_API_KEY"] = "not-a-real-key"
-            self.at.run()
-            self.submit(text="Ada")
-            self.submit(pick="Looking for jobs as a newcomer to Canada")
-            self.submit(pick="1 to 3 years")
-            self.submit(pick="Yes")
-            self.submit(pick="A job that matches my experience")
-            self.submit(pick="Yes")
-            self.submit(pick="Not working")
-            self.submit(text="Engineering")
-            self.submit(pick="More than 10")
-            self.submit(pick=["Finding a job"])
-            self.submit(pick=["Credential recognition"])
-            self.submit(text="Toronto")
-            next(b for b in self.at.button if b.label == "Yes, that's right").click()
-            self.at.run()
+            self.finish_intake()
             self.at.chat_input[0].set_value("Is engineering a regulated profession in Ontario?").run()
 
         self.assertFalse(self.at.exception)
@@ -164,6 +172,22 @@ class WholeAppTests(unittest.TestCase):
         # The saved chat keeps her plain question, without the sources block.
         self.assertEqual(self.at.session_state.messages[0]["content"],
                          "Is engineering a regulated profession in Ontario?")
+
+
+    def test_off_topic_question_gets_no_passages_and_the_official_referrals(self):
+        FakeClaude.rewrite_reply = "NONE"
+        with mock.patch("anthropic.Anthropic", FakeClaude):
+            self.finish_intake()
+            self.at.chat_input[0].set_value("How do I apply for a mortgage?").run()
+
+        self.assertFalse(self.at.exception)
+        last = FakeClaude.sent[-1]
+        self.assertIn("No passage in our official sources matched", last["messages"][-1]["content"])
+        self.assertIn("Refer her only to the official services", last["system"])
+        self.assertIn("1-800-387-5656", last["system"])  # filled in from rag/referrals.py
+        box = self.at.expander[-1]
+        self.assertEqual(box.label, "Where to get reliable help")
+        self.assertIn("https://211ontario.ca", box.markdown[0].value)
 
 
 if __name__ == "__main__":

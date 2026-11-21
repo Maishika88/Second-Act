@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 import anthropic
 
-from rag.rewrite import MAX_WORDS, fused_search, rewrite_query
+from rag.referrals import REFERRALS, is_official, referral_lines
+from rag.rewrite import MAX_WORDS, OFF_TOPIC, fused_search, rewrite_prompt, rewrite_query
 from rag.search import Passage
 
 
@@ -111,6 +112,56 @@ class RewriteQueryTests(unittest.TestCase):
     def test_an_empty_reply_gives_no_phrase(self):
         phrase, _, _ = rewrite_query(fake_client("   "), "q", [], "m", 1024)
         self.assertIsNone(phrase)
+
+
+    def test_none_means_off_topic(self):
+        for reply in ["NONE", "None.", "none"]:
+            phrase, _, _ = rewrite_query(fake_client(reply), "best pizza in Toronto?", [], "m", 1024)
+            self.assertEqual(phrase, OFF_TOPIC, reply)
+
+    def test_a_refusal_sentence_is_never_searched(self):
+        # Seen in Tiny's run on Nov 21: Haiku wrote this instead of a phrase.
+        for reply in ["I can't find a match for this topic in the Ontario pages I search.",
+                      "I can’t rewrite this one: filing income taxes is outside the topics",
+                      "Sorry, that is outside these topics."]:
+            phrase, _, _ = rewrite_query(fake_client(reply), "q", [], "m", 1024)
+            self.assertEqual(phrase, OFF_TOPIC, reply)
+
+    def test_off_topic_rewrite_is_not_searched(self):
+        index = FakeIndex({"mortgage": [passage("a")]})
+        fused_search(index, "mortgage", OFF_TOPIC, k=3)
+        self.assertEqual(index.asked, ["mortgage"])
+
+
+class TopicListTests(unittest.TestCase):
+    def test_the_gate_lists_every_source_title(self):
+        import csv
+        from pathlib import Path
+        path = Path(__file__).resolve().parent.parent / "sources" / "sources.csv"
+        with path.open(encoding="utf-8", newline="") as f:
+            titles = [row["title"] for row in csv.DictReader(f)]
+        prompt = rewrite_prompt()
+        for title in titles:
+            self.assertIn(title, prompt)
+        self.assertIn("exactly NONE", prompt)
+
+
+class ReferralTests(unittest.TestCase):
+    def test_every_referral_link_is_on_an_official_domain(self):
+        for r in REFERRALS:
+            self.assertTrue(r.url.startswith("https://"), r.url)
+            self.assertTrue(is_official(r.url), r.url)
+
+    def test_lookalike_domains_are_not_official(self):
+        for url in ["https://ontario.ca.example.com", "https://fakeontario.ca", "https://canada.ca-help.com"]:
+            self.assertFalse(is_official(url), url)
+
+    def test_claude_gets_the_same_list(self):
+        from pathlib import Path
+        text = (Path(__file__).resolve().parent.parent / "prompts" / "system.md").read_text()
+        self.assertIn("{REFERRALS}", text)  # app.py fills this from rag/referrals.py
+        for r in REFERRALS:
+            self.assertIn(r.url, referral_lines())
 
 
 if __name__ == "__main__":

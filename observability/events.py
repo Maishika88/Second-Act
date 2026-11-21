@@ -51,7 +51,7 @@ ALLOWED_FIELDS = {
     # intake
     "question", "n_choices", "typed", "rather_not_say", "skipped", "changed", "reason", "n_answered",
     # search (RAG)
-    "question_chars", "n_results", "not_covered", "top_score", "results", "min_score", "rewritten",
+    "question_chars", "n_results", "not_covered", "top_score", "results", "min_score", "rewritten", "off_topic",
     # Claude calls
     "model", "input_tokens", "output_tokens", "cache_read_tokens", "stop_reason", "cost_usd", "request_id",
     # shared
@@ -148,7 +148,8 @@ def log_intake_answer(session: str, key: str, ans: dict, changed: bool = False) 
 
 
 def log_search(session: str, question: str, results: list, ms: float, min_score: float,
-               found_by: list[str] | None = None, rewritten: bool | None = None) -> dict:
+               found_by: list[str] | None = None, rewritten: bool | None = None,
+               off_topic: bool | None = None) -> dict:
     """What the search found for one question. Source ids and scores, not her words.
 
     found_by (optional) says, for each result, whether it came from her own
@@ -165,6 +166,7 @@ def log_search(session: str, question: str, results: list, ms: float, min_score:
         not_covered=not results,
         top_score=results[0].score if results else None,
         rewritten=rewritten,
+        off_topic=off_topic,
         results=rows,
         min_score=min_score,
         ms=ms,
