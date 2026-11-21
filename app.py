@@ -42,11 +42,14 @@ from intake.data_note import SHORT, data_note
 from intake.questions import BY_KEY, RATHER_NOT_SAY, Question
 from observability.events import log_claude_call, log_event, log_intake_answer, log_search, timed
 from rag.answer import cited_sources, messages_for_claude, search_query
+from rag.referrals import referral_lines, referral_markdown
+from rag.rewrite import OFF_TOPIC, fused_search, rewrite_query
 from rag.search import Passage, default_index
 
 ROOT = Path(__file__).parent
 SETTINGS = tomllib.loads((ROOT / "settings.toml").read_text())
-SYSTEM_PROMPT = (ROOT / "prompts" / "system.md").read_text()
+# The referral list is filled in from rag/referrals.py, the one official list.
+SYSTEM_PROMPT = (ROOT / "prompts" / "system.md").read_text().replace("{REFERRALS}", referral_lines())
 
 st.set_page_config(page_title=SETTINGS["app"]["title"], page_icon="🌱")
 st.title(SETTINGS["app"]["title"])
@@ -271,10 +274,19 @@ def source_rows(cited: list[tuple[int, Passage]]) -> list[dict]:
     return rows
 
 
+def show_referrals(show: bool) -> None:
+    """The official services, from rag/referrals.py, when our sources had nothing."""
+    if show:
+        with st.expander("Where to get reliable help", expanded=True):
+            st.markdown(referral_markdown())
+            st.caption("Official government and publicly funded services only.")
+
+
 for msg in state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         show_sources(msg.get("sources", []))
+        show_referrals(msg.get("referrals", False))
 
 if prompt := st.chat_input("Ask me anything about getting back to work"):
     earlier = [m["content"] for m in state.messages if m["role"] == "user"]
@@ -282,14 +294,33 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 1. Retrieve: the best passages from our official sources for her question.
+    # 1. Rewrite: a small fast model turns her words into official words
+    #    ("mat leave" -> "pregnancy leave parental leave"). See rag/rewrite.py.
+    rewrite = None
+    rw = SETTINGS.get("rewrite", {})
+    if rw.get("enabled"):
+        with timed() as t:
+            rewrite, rw_response, rw_error = rewrite_query(
+                client, prompt, earlier, rw["model"], rw["max_tokens"]
+            )
+        log_claude_call(state.session_id, rw["model"], t.ms, response=rw_response, error=rw_error)
+
+    # 2. Retrieve: search her words AND the rewrite, combine the two lists by
+    #    rank. If the rewrite failed, this searches her words only, as before.
+    #    Off-topic gate: if the rewrite says none of our sources are about her
+    #    question, search nothing, so Claude says "not covered" and the app
+    #    shows the official referral list (rag/referrals.py).
     index = default_index()
     query = search_query(prompt, earlier)
+    off_topic = rewrite == OFF_TOPIC and rw.get("off_topic_gate", False)
     with timed() as t:
-        passages = index.search(query, k=SETTINGS["rag"]["passages"])
-    log_search(state.session_id, query, passages, t.ms, index.min_score)
+        found = [] if off_topic else fused_search(index, query, rewrite, k=SETTINGS["rag"]["passages"])
+    passages = [p for p, _ in found]
+    log_search(state.session_id, query, passages, t.ms, index.min_score,
+               found_by=[how for _, how in found], rewritten=rewrite not in (None, OFF_TOPIC),
+               off_topic=rewrite == OFF_TOPIC)
 
-    # 2. Generate: Claude answers from those passages and cites them as [1], [2].
+    # 3. Generate: Claude answers from those passages and cites them as [1], [2].
     with st.chat_message("assistant"):
         model = SETTINGS["model"]["name"]
         with timed() as t:  # measures how long Claude takes
@@ -310,8 +341,12 @@ if prompt := st.chat_input("Ask me anything about getting back to work"):
         else:
             reply = f"Sorry, something went wrong talking to Claude: {error}"
         st.markdown(reply)
-        # 3. Show only the sources the answer actually cited.
+        # 4. Show only the sources the answer actually cited.
         sources = source_rows(cited_sources(reply, passages)) if error is None else []
         show_sources(sources)
+        # Nothing found in our sources: show the official services ourselves,
+        # as fixed text, so the links and numbers can't be made up by AI.
+        referrals = not passages
+        show_referrals(referrals)
 
-    state.messages.append({"role": "assistant", "content": reply, "sources": sources})
+    state.messages.append({"role": "assistant", "content": reply, "sources": sources, "referrals": referrals})

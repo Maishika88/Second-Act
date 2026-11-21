@@ -13,6 +13,18 @@ title = "Second Act"
 [rag]
 passages = 5   # how many source passages Claude gets for each question
 
+[rewrite]
+# Before searching, a small fast model rewrites her question in official words
+# (fixes typos, spells out "mat leave"). See rag/rewrite.py. Set enabled = false
+# to search her own words only.
+enabled = true
+model = "claude-haiku-5-5"
+max_tokens = 1024
+# Off-topic gate: when the rewrite says none of our sources are about her
+# question (for example, mortgages), search nothing, so Claude says "not
+# covered" and the app shows the official referral list. Set false to turn off.
+off_topic_gate = true
+
 [observability]
 enabled = true                 # write the event log (logs/events.jsonl, never uploaded)
 log_file = "logs/events.jsonl"
@@ -26,3 +38,7 @@ log_question_text = false
 input_per_million = 2.00
 output_per_million = 10.00
 cache_read_per_million = 0.10
+
+[prices.claude-haiku-5-5]
+input_per_million = 0.10
+output_per_million = 0.50
