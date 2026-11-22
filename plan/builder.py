@@ -11,7 +11,7 @@ Same RAG pattern as the chat (rag/answer.py), applied to a whole plan:
    - the passages, which it must cite for any program, right or benefit;
    - the vetted resources for her (plan/resources.py), picked by id;
    - the building blocks for her goals and situation (plan/tracks.py).
-   Each step has a first small task, the time it takes, a "done when"
+   Each step has a first small task, a "done when"
    finish line, and usually one resource (link and phone added by the app).
 4. check_plan(): code, not AI, checks every step. A step that cites a passage
    we didn't give, or a resource we didn't offer, is dropped. So the plan
@@ -71,12 +71,11 @@ STEP_SCHEMA = {
         "action": {"type": "string"},
         "why": {"type": "string"},
         "first_task": {"type": "string"},
-        "time": {"type": "string"},
         "done_when": {"type": "string"},
         "sources": {"type": "array", "items": {"type": "integer"}},
         "resource": {"type": "string"},
     },
-    "required": ["action", "why", "first_task", "time", "done_when", "sources", "resource"],
+    "required": ["action", "why", "first_task", "done_when", "sources", "resource"],
     "additionalProperties": False,
 }
 
@@ -107,14 +106,13 @@ PLAN_SCHEMA = {
 PLAN_INSTRUCTIONS = """Make her a personal, detailed 90-day plan for getting back to work. It should feel doable and give her real hope: small, concrete steps, not general advice.
 
 Shape:
-- Three stages, in order: "Days 1-30" (get ready), "Days 31-60" (build and apply), "Days 61-90" (act and follow up). Each stage has a short "focus" line, 4 or 5 steps, and a "milestone": one sentence starting "By day 30, you'll have..." (or 60, 90) naming what she will have done.
+- Three stages, in order: "Days 1-30" (get ready), "Days 31-60" (build and apply), "Days 61-90" (act and follow up). If <plan_building_blocks> gives her timeline, follow it instead and write each stage's focus to match. Each stage has a short "focus" line, 4 or 5 steps, and a "milestone": one sentence starting "By day 30, you'll have..." (or 60, 90) naming what she will have done.
 - Build the steps from <plan_building_blocks>: cover every track and the situation steps across the three stages. Make each one specific to her: her field, her experience, her city, her challenges.
 
 Each step:
 - "action": the step, written to her, specific ("Ask 2 former colleagues in marketing for a 20-minute call"), never vague ("Network more").
 - "why": one short line on how it helps her.
-- "first_task": the very first small thing she can do today or this week, in under 30 minutes, for example "Go to the Employment Ontario appointment page and book a counsellor near Hamilton".
-- "time": a realistic estimate for the first task, like "15 min" or "30 min".
+- "first_task": the very first small thing she can do today or this week, for example "Go to the Employment Ontario appointment page and book a counsellor near Hamilton".
 - "done_when": a clear finish line she can tick off, like "You have an appointment date".
 - "resource": the id of ONE resource from <resources> that helps with this step, or "" if none fits. Use resources often: most steps should have one. Never invent an id, and never write a link, website or phone number yourself; the app adds them from the resource.
 - "sources": the numbers of the passages in <sources> the step relies on. Any step that names a program, right, benefit, amount, rule or eligibility MUST list the passages that say so, and say only what they say. Use [] for practical steps.

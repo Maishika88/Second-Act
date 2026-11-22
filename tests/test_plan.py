@@ -23,7 +23,9 @@ from streamlit.testing.v1 import AppTest
 
 from intake.flow import answer
 from plan.builder import (
+    PLAN_INSTRUCTIONS,
     PLAN_SCHEMA,
+    STEP_SCHEMA,
     STAGES,
     build_plan,
     check_plan,
@@ -48,7 +50,7 @@ def passage(n: int) -> Passage:
 
 
 def step(action="Do a thing", sources=(), resource=""):
-    return {"action": action, "why": "It helps.", "first_task": "Open the page", "time": "15 min",
+    return {"action": action, "why": "It helps.", "first_task": "Open the page",
             "done_when": "You have a date", "sources": list(sources), "resource": resource}
 
 
@@ -99,6 +101,13 @@ class PersonaSearchTests(unittest.TestCase):
         queries = plan_queries(lin)
         self.assertIn("Civil engineering regulated profession licence", queries)
         self.assertTrue(any("credential recognition" in q for q in queries))
+
+
+class NoTimeEstimateTests(unittest.TestCase):
+    def test_steps_have_no_time_estimate(self):
+        # Tiny, Nov 21: we can't know how long a step takes her, so we don't guess.
+        self.assertNotIn("time", STEP_SCHEMA["properties"])
+        self.assertNotIn("min\"", PLAN_INSTRUCTIONS)
 
 
 class CheckPlanTests(unittest.TestCase):
@@ -232,7 +241,7 @@ class WholeAppPlanTests(unittest.TestCase):
         self.assertTrue(any(e.label.startswith("Sources used") for e in at.expander))
         self.assertEqual(len(at.checkbox), 6)  # a tick box per step
         page = " ".join(m.value for m in at.markdown)
-        self.assertIn("**Start with:** Open the page *(15 min)*", page)
+        self.assertIn("**Start with:** Open the page", page)
         self.assertIn("[Professional Engineers Ontario](http://www.peo.on.ca/)", page)  # from the CSV
         self.assertEqual([x.value for x in at.success][:1], ["By day 30, you'll have done 1."])
         log = (Path(self.tmp.name) / "events.jsonl").read_text()

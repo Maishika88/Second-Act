@@ -4,7 +4,7 @@
     {
       "id": "amara",
       "situation": "parental",
-      "story": "Amara, 34, marketing coordinator in Hamilton, 14 months into parental leave with her second child. Wants her old job back but is unsure of her rights and worried about daycare costs.",
+      "story": "Amara, 34, marketing coordinator in Hamilton, 14 months into parental leave with her second child and going back to the same job in three weeks. Wants to settle back in well, and is worried about daycare costs.",
       "answers": {
         "name": {
           "text": "Amara"
@@ -22,6 +22,11 @@
         "same_employer": {
           "choices": [
             "Same employer"
+          ]
+        },
+        "return_when": {
+          "choices": [
+            "Within a month"
           ]
         },
         "ei_benefits": {
@@ -215,6 +220,11 @@
         "same_employer": {
           "choices": [
             "Something new"
+          ]
+        },
+        "return_when": {
+          "choices": [
+            "1 to 3 months"
           ]
         },
         "ei_benefits": {

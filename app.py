@@ -314,12 +314,14 @@ def make_plan() -> None:
 
 
 def show_step(stage_i: int, step_i: int, step: dict) -> None:
-    """One step: a tick box, what to do first, how long, when it's done, and where to go."""
+    """One step: a tick box, what to do first, when it's done, and where to go.
+
+    No time estimate: we can't know how long a step takes her, so we don't guess."""
     cites = "".join(f" [{n}]" for n in step["sources"])
     st.checkbox(f"**{step['action']}**{cites}", key=f"done_{stage_i}_{step_i}")
     lines = [
         f"{step['why']}",
-        f"**Start with:** {step['first_task']} *({step['time']})*",
+        f"**Start with:** {step['first_task']}",
         f"**Done when:** {step['done_when']}",
     ]
     resource = load_resources().get(step.get("resource", ""))

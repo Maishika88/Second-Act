@@ -56,7 +56,7 @@ def as_text(plan: dict, passages: list | None = None) -> str:
             r = load_resources().get(s.get("resource", ""))
             where = f"\n     Where: {r.name} {r.url} {r.phone}".rstrip() if r else ""
             out.append(f"[ ] {s['action']} {s['sources'] or ''}\n     Why: {s['why']}\n"
-                       f"     Start with: {s['first_task']} ({s['time']})\n     Done when: {s['done_when']}{where}")
+                       f"     Start with: {s['first_task']}\n     Done when: {s['done_when']}{where}")
         out.append(f"  -> {stage['milestone']}\n")
     out.append(plan["check_in"])
     if passages:

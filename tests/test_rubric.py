@@ -55,7 +55,7 @@ class RubricTests(unittest.TestCase):
 class PlanTextTests(unittest.TestCase):
     def test_plan_file_lists_the_cited_pages_to_check(self):
         p = Passage("src1", "Parental leave", "https://www.ontario.ca/x", "2026-01-01", "2026-11-06", "Reinstatement", "t")
-        step = {"action": "Ask HR", "why": "w", "first_task": "Email", "time": "10 min", "done_when": "Sent",
+        step = {"action": "Ask HR", "why": "w", "first_task": "Email", "done_when": "Sent",
                 "sources": [1], "resource": ""}
         plan = {"intro": "Hi.", "check_in": "How does the 90-day plan feel?",
                 "stages": [{"days": "Days 1-30", "focus": "f", "milestone": "m", "steps": [step]}]}

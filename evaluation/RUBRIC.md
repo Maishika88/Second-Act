@@ -30,7 +30,7 @@ scores, pick the lower one.
 | Column | Question | 1 (poor) | 3 (okay) | 5 (excellent) |
 | --- | --- | --- | --- | --- |
 | `fits_her` | Does it fit her situation, field, city and goals? | Could be anyone's plan | Fits her situation, generic about her field or city | Clearly hers: her field, city, goals and challenges all show up |
-| `small_steps` | Could she start every step this week, in under 30 minutes? | Vague advice ("network more") | Most steps clear, some first tasks too big | Every step has a small first task and a clear "done when" |
+| `small_steps` | Could she start every step this week, as a small first task? | Vague advice ("network more") | Most steps clear, some first tasks too big | Every step has a small first task and a clear "done when" |
 | `accurate` | Does every fact match the official page it cites? | A fact is wrong or not on the cited page | Facts right, a few say more than the page | Every program, right or amount matches its cited page word for word in meaning |
 | `right_help` | Does it send her to the right services, with working links and numbers? | Wrong or irrelevant services | Right services, a few off-target (for example newcomer help for a non-newcomer) | Every resource fits that step; click the links and they work |
 | `hopeful` | Does it feel hopeful and respectful, without promising outcomes? | Discouraging, preachy or promises a job | Neutral, a bit flat | Warm, builds confidence, honest about what isn't certain |

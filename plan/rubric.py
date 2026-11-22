@@ -28,7 +28,7 @@ SCORES_CSV = ROOT / "evaluation" / "plan_scores.csv"
 # five things that make a plan worth following.
 RUBRIC = [
     ("fits_her", "Does it fit her situation, field, city and goals?"),
-    ("small_steps", "Could she start every step this week, in under 30 minutes?"),
+    ("small_steps", "Could she start every step this week, as a small first task?"),
     ("accurate", "Does every fact match the official page it cites?"),
     ("right_help", "Does it send her to the right services, with working links and numbers?"),
     ("hopeful", "Does it feel hopeful and respectful, without promising outcomes?"),
