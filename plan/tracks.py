@@ -57,9 +57,8 @@ GOAL_TRACKS = {
 
 SITUATION_STEPS = {
     "parental": [
-        "Plan the return conversation with her employer: confirm her return date and her right to the same or a comparable job",
-        "Arrange childcare early and check the lower fees under the child care agreement",
-        "Check what happens to her EI benefits when she returns",
+        "Arrange childcare to start before her first day back, and check the lower fees under the child care agreement",
+        "Set up the routine for her first weeks back (drop-off, pick-up, a backup if her child is sick)",
     ],
     "newcomer": [
         "If her profession is regulated, contact the licensing body for her profession about the steps for internationally trained people",
@@ -75,6 +74,63 @@ SITUATION_STEPS = {
 }
 
 
+# Parental leave: the plan's timeline depends on when she goes back (Tiny,
+# Nov 21: she may not have 90 days before she returns).
+RETURN_TIMELINES = {
+    "Within a month": (
+        "She goes back to work within a month. Days 1-30 is 'before your first day': only what must be ready "
+        "by then. Days 31-60 and 61-90 are her first two months back: settling in, checking in, then her own goals. "
+        "No long research or courses before she returns."
+    ),
+    "1 to 3 months": (
+        "She goes back in 1 to 3 months, so her return falls inside this plan. Put what must be ready before her "
+        "first day in Days 1-30, and fit her goals around the return date."
+    ),
+    "More than 3 months": (
+        "She has more than 3 months before she goes back, so this whole plan happens while she's still on leave. "
+        "Keep the pace gentle and build towards the return: skills, confidence and contacts first, "
+        "return arrangements in Days 61-90."
+    ),
+    "Not decided yet": (
+        "She hasn't decided when to go back. Make choosing a return date one of the first steps, then plan around it."
+    ),
+}
+BY_EMPLOYER = {
+    "Same employer": "Confirm her return date and schedule with her manager or HR, in writing",
+    "Something new": "Start looking early enough that a new job can line up with the end of her leave",
+    "Not sure yet": "Decide whether to go back to her employer or look for something new, and by when",
+}
+PARENTAL_NOTE = (
+    "She has probably read about her leave already. Don't open the plan with leave rules: include a right or "
+    "benefit only where a step needs it, at the point she needs it."
+)
+
+
+def _choice(profile: dict, key: str) -> str:
+    choices = profile.get(key, {}).get("choices", [])
+    return choices[0] if choices else ""
+
+
+def situation_steps(profile: dict) -> list[str]:
+    """The steps her situation needs, adjusted to her answers."""
+    sit = situation(profile) or ""
+    steps = list(SITUATION_STEPS.get(sit, []))
+    if sit == "parental":
+        employer = BY_EMPLOYER.get(_choice(profile, "same_employer"))
+        if employer:
+            steps.insert(0, employer)
+        if _choice(profile, "ei_benefits") == "Yes":
+            steps.append("Check what happens to her EI benefits when she goes back")
+    return steps
+
+
+def timeline_for(profile: dict) -> str:
+    """How her 90 days line up with her return, if she's on parental leave."""
+    if situation(profile) != "parental":
+        return ""
+    return " ".join(x for x in (RETURN_TIMELINES.get(_choice(profile, "return_when"), ""), PARENTAL_NOTE) if x)
+
+
 def tracks_for(profile: dict) -> list[str]:
     """Her goals that have a track, in her order, at most MAX_TRACKS."""
     goals = [g for g in profile.get("goals", {}).get("choices", []) if g in GOAL_TRACKS]
@@ -86,7 +142,10 @@ def tracks_block(profile: dict) -> str:
     parts = []
     for goal in tracks_for(profile):
         parts.append(f"Track: {goal}\n" + "\n".join(f"- {b}" for b in GOAL_TRACKS[goal]))
-    steps = SITUATION_STEPS.get(situation(profile) or "", [])
+    steps = situation_steps(profile)
     if steps:
         parts.append("Her situation also needs:\n" + "\n".join(f"- {s}" for s in steps))
+    timeline = timeline_for(profile)
+    if timeline:
+        parts.insert(0, f"Her timeline: {timeline}")
     return "<plan_building_blocks>\n" + "\n\n".join(parts) + "\n</plan_building_blocks>"

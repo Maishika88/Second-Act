@@ -4,9 +4,11 @@ Run it from the project folder (needs the API key, like the app):
 
     python -m plan.quality
 
-It builds a plan for each of the three personas (personas/personas.json),
-prints a scorecard, and saves each plan as readable text in logs/ (which git
-ignores) so you can read them. Cost: about 3 to 5 cents per run.
+It builds a plan for each persona (personas/personas.json), prints a
+scorecard, and saves each plan as readable text in logs/ (which git ignores),
+with the official pages it cites at the end, so you can read and score them
+with the rubric (evaluation/RUBRIC.md, then python -m plan.rubric).
+Cost: about 5 to 10 cents per run.
 
 The scorecard counts, over all steps:
 - with a first task:  a small first action is filled in
@@ -44,7 +46,7 @@ def score(plan: dict, dropped: int = 0) -> dict:
     }
 
 
-def as_text(plan: dict) -> str:
+def as_text(plan: dict, passages: list | None = None) -> str:
     from plan.resources import load_resources
 
     out = [plan["intro"], ""]
@@ -54,9 +56,15 @@ def as_text(plan: dict) -> str:
             r = load_resources().get(s.get("resource", ""))
             where = f"\n     Where: {r.name} {r.url} {r.phone}".rstrip() if r else ""
             out.append(f"[ ] {s['action']} {s['sources'] or ''}\n     Why: {s['why']}\n"
-                       f"     Start with: {s['first_task']} ({s['time']})\n     Done when: {s['done_when']}{where}")
+                       f"     Start with: {s['first_task']}\n     Done when: {s['done_when']}{where}")
         out.append(f"  -> {stage['milestone']}\n")
     out.append(plan["check_in"])
+    if passages:
+        from plan.builder import cited_in_plan
+        out.append("\nSources cited (check each fact against its page):")
+        for n in cited_in_plan(plan):
+            p = passages[n - 1]
+            out.append(f"[{n}] {p.title} > {p.heading} ({p.url})")
     return "\n".join(out)
 
 
@@ -95,8 +103,9 @@ def main() -> None:
         s = score(plan, dropped)
         print(f"{p['id']:<8} {s['steps']:>5} {s['with_first_task_pct']:>10}% {s['with_resource_pct']:>8}% "
               f"{s['with_done_when_pct']:>9}% {s['cited_pct']:>5}% {s['dropped']:>8}")
-        (ROOT / "logs" / f"plan_{p['id']}.txt").write_text(as_text(plan), encoding="utf-8")
-    print("\nPlans saved in logs/plan_<persona>.txt. Read them: are the steps small, specific and hopeful?")
+        (ROOT / "logs" / f"plan_{p['id']}.txt").write_text(as_text(plan, passages), encoding="utf-8")
+    print("\nPlans saved in logs/plan_<persona>.txt. Score them in evaluation/plan_scores.csv "
+          "(see evaluation/RUBRIC.md), then run: python -m plan.rubric")
 
 
 if __name__ == "__main__":

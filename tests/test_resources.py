@@ -104,7 +104,26 @@ class TrackTests(unittest.TestCase):
         block = tracks_block(PERSONAS["amara"])
         self.assertIn("Track: Knowing my rights and benefits", block)
         self.assertIn("Track: Feeling more confident", block)
-        self.assertIn("return conversation with her employer", block)
+        self.assertIn("Confirm her return date and schedule with her manager", block)  # same employer
+        self.assertIn("Her timeline: She goes back to work within a month", block)
+
+    def test_parental_plan_follows_when_she_goes_back(self):
+        base = {"situation": answer(["Returning after parental leave"])}
+        for when, expected in [("Within a month", "before your first day"),
+                               ("More than 3 months", "while she's still on leave"),
+                               ("Not decided yet", "choosing a return date")]:
+            with self.subTest(when):
+                self.assertIn(expected, tracks_block({**base, "return_when": answer([when])}))
+        self.assertIn("Don't open the plan with leave rules", tracks_block(base))
+
+    def test_new_job_seekers_get_a_search_step_not_a_talk_with_hr(self):
+        block = tracks_block({"situation": answer(["Returning after parental leave"]),
+                              "same_employer": answer(["Something new"])})
+        self.assertIn("line up with the end of her leave", block)
+        self.assertNotIn("manager or HR", block)
+
+    def test_other_situations_get_no_return_timeline(self):
+        self.assertNotIn("Her timeline", tracks_block(PERSONAS["lin"]))
 
 
 class ScoreTests(unittest.TestCase):

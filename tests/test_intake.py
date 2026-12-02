@@ -63,6 +63,7 @@ class FlowTests(unittest.TestCase):
         self.assertIn("job_goal", asked)
         self.assertNotIn("same_sector", asked)  # only asked if she is working
         self.assertNotIn("same_employer", asked)
+        self.assertNotIn("return_when", asked)
         self.assertNotIn("still_caring", asked)
 
     def test_newcomer_who_is_working_gets_same_sector(self):
@@ -75,8 +76,8 @@ class FlowTests(unittest.TestCase):
     def test_parental_and_caregiving_follow_ups(self):
         _, parental = self.walk("Returning after parental leave")
         self.assertEqual(
-            [k for k in parental if k in ("same_employer", "ei_benefits", "child_under_6")],
-            ["same_employer", "ei_benefits", "child_under_6"],
+            [k for k in parental if k in ("same_employer", "return_when", "ei_benefits", "child_under_6")],
+            ["same_employer", "return_when", "ei_benefits", "child_under_6"],
         )
         _, caring = self.walk("Returning after caring for a family member")
         self.assertIn("still_caring", caring)

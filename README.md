@@ -11,6 +11,7 @@ AI prototype that helps women in Ontario returning to work after caregiving, mig
 | `app.py` | The Streamlit app |
 | `intake/` | The intake questions (`questions.py`) and the logic that picks the next one (`flow.py`) |
 | `plan/` | The 90-day plan: searches from her answers, the structured plan, and the citation check (`builder.py`) |
+| `evaluation/` | The plan rubric (`RUBRIC.md`) and the score sheet people fill in (`plan_scores.csv`); `python -m plan.rubric` adds up the scores |
 | `resources/` | The vetted resource list: official services, government finders and tools, regulators and government-funded community programs, each with the official page that vouches for it |
 | `rag/` | Search over the saved sources (`search.py`), cited answers (`answer.py`), the glossary and the scoring script |
 | `settings.toml` | Model and app settings, kept out of the code |

@@ -125,6 +125,15 @@ QUESTIONS: list[Question] = [
         show_if=("parental",),
     ),
     Question(
+        key="return_when",
+        chapter=2,
+        label="Back to work",
+        text="When do you plan to go back to work?",
+        options=["Within a month", "1 to 3 months", "More than 3 months", "Not decided yet"],
+        why="Your plan's first steps depend on how much time you have before you go back.",
+        show_if=("parental",),
+    ),
+    Question(
         key="ei_benefits",
         chapter=2,
         label="EI benefits",
