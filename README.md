@@ -86,3 +86,9 @@ Checked Nov 14, 2026. The app shows the same facts to her in plain words, in "Ab
 2. Remove identifying details (names, numbers, addresses) from text before it is sent to the API.
 3. For a real launch, use a model hosted in Canada, or a cloud provider's Canadian region.
 4. Have a privacy review against PIPEDA and Ontario rules before collecting real users' data.
+
+## Copyright
+
+© 2026 Maishika88. All rights reserved.
+
+This repository is shared publicly for viewing only. No license is granted: you may not copy, modify, or redistribute this code or content without written permission.
